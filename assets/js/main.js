@@ -267,3 +267,10 @@ document.querySelectorAll('select[data-select]').forEach(function (select, n) {
   bar.querySelector('button').addEventListener('click', () => { done(); bar.remove(); });
   document.body.append(bar);
 })();
+
+/* Na telefóne sa plávajúce tlačidlo skryje, keď je na obrazovke päta. */
+(() => {
+  const footer = document.querySelector('.site-footer');
+  if (!footer || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([e]) => document.body.classList.toggle('at-footer', e.isIntersecting)).observe(footer);
+})();

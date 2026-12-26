@@ -231,7 +231,8 @@
   /* =========================================================
      Magnetické tlačidlá
      ========================================================= */
-  document.querySelectorAll('.btn:not(.btn--block), .scroll-top, .cmdk-trigger').forEach(function (btn) {
+  var canMagnet = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 961px)').matches;
+  if (canMagnet) document.querySelectorAll('.btn:not(.btn--block), .scroll-top, .cmdk-trigger').forEach(function (btn) {
     // dve tlačidlá vedľa seba sa nesmú prekrývať — tam je pohyb len symbolický
     var prev = btn.previousElementSibling, next = btn.nextElementSibling;
     var pair = btn.classList.contains('btn') &&

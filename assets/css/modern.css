@@ -633,12 +633,12 @@ select[data-select] { -webkit-appearance: none; appearance: none; padding-right:
    MOBIL (väčšina návštevníkov): menej skrolovania, väčšie ciele na ťuknutie
    ========================================================================== */
 @media (max-width: 760px) {
-  :root { --section-pad: 3.5rem; }
+  :root { --section-pad: 4.5rem; }
   .section.why, .clients { margin-bottom: 0; }
   .section.reviews { margin-block: 0; }
-  .section.topics { padding-top: 3rem; }
+  .section.topics { padding-top: 4.5rem; }
   .section:has(> .container > .cta-band) { margin-bottom: 0; }
-  .cta-band { padding-block: 3.5rem; }
+  .cta-band { padding-block: 5rem 3.5rem; }
   .section-head { margin-bottom: 1.8rem; }
 
   /* znak z bodiek je na telefóne len ozdoba — menší */
@@ -662,8 +662,8 @@ select[data-select] { -webkit-appearance: none; appearance: none; padding-right:
   .timeline__step p { margin-bottom: 0; }
 
   /* časté hľadania v dvoch stĺpcoch */
-  .topic-links { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
-  .topic-links a { min-height: 52px; align-items: center; font-size: var(--fs-base); }
+  .topic-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .topic-links a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; min-height: 54px; padding: 0; font-size: var(--fs-lg); }
 
   /* archív: karta projektu na jednu obrazovku aj s nasledujúcou */
   .case__text { padding: 1.4rem 1.3rem 0; }
@@ -693,7 +693,7 @@ select[data-select] { -webkit-appearance: none; appearance: none; padding-right:
   .footer-col--contact ul { flex-direction: row; flex-wrap: wrap; column-gap: 1.6rem; }
   .footer-col--contact a { min-height: 44px; }
   .footer-dots { max-width: 260px; margin-inline: auto; }
-  .footer-bottom { text-align: center; justify-items: center; gap: 0.4rem; padding-bottom: 4.5rem; }
+  .footer-bottom { text-align: center; justify-items: center; gap: 0.4rem; padding-bottom: 1rem; }
   .footer-legal a { display: inline-flex; align-items: center; min-height: 40px; }
   .footer-mail { min-height: 44px; }
 
@@ -704,13 +704,14 @@ select[data-select] { -webkit-appearance: none; appearance: none; padding-right:
   .page-quote .contact-fab { bottom: calc(5.4rem + env(safe-area-inset-bottom)); }
 
   /* väčšie dotykové plochy */
-  .breadcrumbs a { display: inline-flex; align-items: center; min-height: 36px; }
+  .breadcrumbs { align-items: center; row-gap: 0; }
+  .breadcrumbs a, .breadcrumbs span { display: inline-flex; align-items: center; min-height: 32px; line-height: 1; }
   .lp-more summary, summary { min-height: 40px; display: flex; align-items: center; }
   .pd-mock__dots button { position: relative; }
   .pd-mock__dots button::after { content: ''; position: absolute; inset: -16px -6px; }
 }
 /* na telefóne sú tlačidlá hneď vo výzve nad pätou, netreba ich opakovať */
-@media (max-width: 760px) { body:has(.cta-band) .footer-hello__actions { display: none; } .site-footer { padding-top: 0; } }
+@media (max-width: 760px) { body:has(.cta-band) .footer-hello__actions { display: none; } body:has(.cta-band) .site-footer { padding-top: 0; } }
 /* pri otvorenom menu nesmie text pri skrolovaní prechádzať cez logo */
 @media (max-width: 960px) {
   .site-header.nav-is-open::after { content: ''; position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: 5.6rem; background: linear-gradient(var(--bg) 72%, transparent); pointer-events: none; }
@@ -730,3 +731,59 @@ select[data-select] { -webkit-appearance: none; appearance: none; padding-right:
 .lang-hint a { color: var(--text); padding-block: 0.4rem; }
 .lang-hint button { width: 36px; height: 36px; border: 0; background: none; color: var(--text-faint); font-size: 1.3rem; cursor: pointer; }
 body.nav-open .lang-hint { display: none; }
+@media (max-width: 760px) {
+  /* odkazy na ochranu údajov a cookies na stred, pod copyrightom */
+  .footer-bottom > .footer-legal { justify-self: center; justify-content: center; }
+  /* kontakty pekne pod sebou, nie zalomené v riadku */
+  .footer-col--contact ul { flex-direction: column; flex-wrap: nowrap; }
+}
+/* tabuľka cookies na telefóne: každý záznam pod sebou, bez posúvania do strany */
+@media (max-width: 600px) {
+  .legal__table, .legal__table tbody, .legal__table tr, .legal__table td { display: block; width: auto; min-width: 0; }
+  .legal__table thead { display: none; }
+  .legal__table tr { padding: 0.8rem 0; border-bottom: 1px solid var(--border); }
+  .legal__table tr:last-child { border-bottom: 0; }
+  .legal__table td { padding: 0.2rem 1rem; border: 0; }
+}
+
+@media (max-width: 760px) {
+  /* vzduch medzi hlavičkou a úvodom na každej podstránke (hlavička končí ~85 px od vrchu) */
+  main > section:first-child, main > article:first-child { padding-top: 9.9rem; }
+
+  /* malý telefón v ukážkach: tenký rám, rovno, bez veľkej „kamery“ cez obsah */
+  .showcase__phone { width: 27%; max-width: 130px; left: 0.2rem; }
+  .showcase__phone .pd-phone { animation: none; }
+  .showcase__phone .pd-phone__frame { padding: 4px; border-radius: 18px; transform: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 24px 40px -14px rgba(0, 0, 0, 0.9); }
+  .showcase__phone .pd-phone__screen { border-radius: 14px; }
+  .showcase__phone .pd-phone__island, .showcase__phone .pd-phone__glare, .showcase__phone .pd-phone__btn { display: none; }
+  .case__phone { padding: 4px; border-radius: 18px; }
+  .case__screen { border-radius: 14px; }
+
+  /* výzva: obe tlačidlá ružové, spätné volanie obrysové */
+  .cta-band__actions { gap: 0.7rem; }
+  .cta-band__actions .btn--ghost { background: var(--pink); border-color: var(--pink); color: #fff; }
+  .callback__row .btn { background: transparent; border: 1px solid var(--pink); box-shadow: none; color: #fff; }
+}
+@media (max-width: 760px) { .pd-hero h1 { margin-bottom: 1rem; } }
+@media (max-width: 760px) {
+  /* súhlas: štvorček vľavo, celý text vedľa neho */
+  .consent-field label.consent-field__label { display: flex; align-items: flex-start; gap: 0.8rem; font-weight: 400; line-height: 1.6; }
+  .consent-field label.consent-field__label input { width: 22px; height: 22px; margin-top: 0.1rem; }
+
+  /* kroky "ako pracujeme" sú hneď viditeľné, nečakajú na skrolovanie */
+  .timeline[data-reveal] .timeline__step, .timeline .timeline__step { opacity: 1; transform: none; transition: none; }
+
+  /* dlhé úvodné odseky nie sú také masívne */
+  .pd-story .pd-text p:first-child, .pd-text .eyebrow + p, .lp-part__lead { font-size: 1.1rem; line-height: 1.65; font-weight: 500; }
+
+  /* autor pod článkom: logo nad textom, text na celú šírku */
+  .post-authorbox { flex-direction: column; align-items: flex-start; gap: 0.9rem; }
+
+  /* viac vzduchu pred archívom a pred pätou */
+  .archive { padding-top: 2.5rem; }
+  body:not(:has(.cta-band)) .site-footer { padding-top: 3.5rem; }
+
+  /* plávajúce "zavolať" neprekrýva pätu (telefón je priamo v nej) ani lištu konfigurátora */
+  body.at-footer .contact-fab, body.page-quote .contact-fab { display: none; }
+}
+@media (max-width: 760px) { .section.why { padding-top: 6rem; } .section.topics { padding-top: 5.5rem; } }

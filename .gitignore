@@ -1,5 +1,5 @@
 # Runtime dáta (vytvára si PHP samo, netreba verzovať)
-/data/clicki.sqlite
+/data/*.sqlite
 /data/*.sqlite-journal
 
 # Nahraté fotky projektov (obsah, nie kód)
