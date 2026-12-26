@@ -38,6 +38,41 @@ $S = [
         'mail_subject' => 'Rezervácia hovoru',
         'mail_user' => "Ďakujeme za rezerváciu. Zavoláme vám %s o %s na číslo %s.\n\nAk potrebujete termín zmeniť, odpovedzte na tento e-mail alebo nám zavolajte na " . CONTACT_PHONE_DISPLAY . ".\n\nClicki",
     ],
+    'cs' => [
+        'title' => 'Rezervace konzultace — 15minutový hovor zdarma | Clicki',
+        'desc' => 'Vyberte si termín 15minutového bezplatného hovoru. Zavoláme vám a projdeme, co potřebujete: web, e-shop, SEO nebo fotografii.',
+        'eyebrow' => 'Konzultace zdarma',
+        'h1' => 'Rezervujte si 15minutový hovor',
+        'lead' => 'Vyberte si termín a my vám zavoláme. Projdeme, co potřebujete, a navrhneme další kroky. Nezávazně a zdarma.',
+        'step1' => '1. Vyberte den a čas',
+        'earlier' => 'Dřívější týdny',
+        'later' => 'Pozdější týdny',
+        'other' => 'Nevyhovuje vám žádný termín? Jiný čas s vámi rádi domluvíme,',
+        'other_write' => 'napište nám',
+        'or' => 'nebo zavolejte na',
+        'step2' => '2. Vaše údaje',
+        'name' => 'Jméno',
+        'phone' => 'Telefonní číslo',
+        'email' => 'E-mail (nepovinné)',
+        'topic' => 'O čem si chcete popovídat (nepovinné)',
+        'topic_ph' => 'Například: nový web pro penzion, e-shop, SEO…',
+        'submit' => 'Rezervovat hovor',
+        'none' => 'Momentálně nemáme volné termíny. Napište nám nebo zavolejte, rádi se domluvíme.',
+        'err_slot' => 'Vyberte termín hovoru.',
+        'err_taken' => 'Tento termín už mezitím někdo obsadil. Vyberte prosím jiný.',
+        'err_name' => 'Zadejte jméno.',
+        'err_phone' => 'Zadejte platné telefonní číslo.',
+        'err_email' => 'E-mail není platný.',
+        'err_limit' => 'Odeslali jste příliš mnoho požadavků. Zkuste to prosím za chvíli nebo nám zavolejte.',
+        'err_session' => 'Relace vypršela, zkuste to prosím znovu.',
+        'ok_h' => 'Hovor je rezervovaný',
+        'ok_p' => 'Zavoláme vám v domluveném termínu na číslo',
+        'ok_back' => 'Zpět na úvod',
+        'call_h' => 'Raději hned?',
+        'call_p' => 'Zavolejte nám přímo nebo napište na WhatsApp.',
+        'mail_subject' => 'Rezervace hovoru',
+        'mail_user' => "Děkujeme za rezervaci. Zavoláme vám %s v %s na číslo %s.\n\nPokud potřebujete termín změnit, odpovězte na tento e-mail nebo nám zavolejte na " . CONTACT_PHONE_DISPLAY . ".\n\nClicki",
+    ],
     'en' => [
         'title' => 'Book a consultation — free 15-minute call | Clicki',
         'desc' => 'Pick a time for a free 15-minute call. We will phone you and go through what you need: website, e-shop, SEO or photography.',
@@ -79,7 +114,7 @@ $L = $S[$lang] ?? $S['sk'];
 $pageTitle = $L['title'];
 $pageDesc = $L['desc'];
 $activeNav = 'contact';
-$canonical = site_url('/konzultacia');
+$canonical = site_url(lang_path('/konzultacia'));
 
 $errors = [];
 $old = ['name' => '', 'phone' => '', 'email' => '', 'topic' => '', 'slot' => ''];
@@ -141,12 +176,11 @@ if (!$done && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $niceDate = date('j.n.Y', strtotime($date));
         $_SESSION['booking_done'] = ['date' => $niceDate, 'time' => $time, 'phone' => $old['phone']];
 
-        $body = "Rezervácia hovoru\nTermín: $niceDate o $time\nMeno: {$old['name']}\nTelefón: {$old['phone']}\nE-mail: " . ($old['email'] ?: '—') . "\nTéma: " . ($old['topic'] ?: '—') . "\n";
-        @mail(ADMIN_EMAIL, 'Rezervácia hovoru: ' . $niceDate . ' ' . $time . ' — ' . str_replace(["\r", "\n"], ' ', $old['name']), $body,
-            'From: ' . MAIL_FROM . ($old['email'] ? "\r\nReply-To: " . $old['email'] : ''));
+        mail_admin('Rezervácia hovoru: ' . $niceDate . ' ' . $time, [
+            'Termín' => $niceDate . ' o ' . $time, 'Meno' => $old['name'], 'Telefón' => $old['phone'], 'E-mail' => $old['email'], 'Téma' => $old['topic'],
+        ], '', $old['email'], $old['phone']);
         if ($old['email'] !== '') {
-            @mail($old['email'], $L['mail_subject'] . ': ' . $niceDate . ' ' . $time, sprintf($L['mail_user'], $niceDate, $time, $old['phone']),
-                'From: ' . MAIL_FROM . "\r\nReply-To: " . ADMIN_EMAIL . "\r\nContent-Type: text/plain; charset=UTF-8");
+            mail_client('booking', $old['email'], ['name' => $old['name'], 'date' => $niceDate, 'time' => $time, 'phone' => $old['phone']]);
         }
         // aj do Správ, nech je všetko na jednom mieste
         db()->prepare('INSERT INTO messages (name, email, phone, budget, website, message) VALUES (?, ?, ?, ?, ?, ?)')
@@ -161,14 +195,11 @@ $days = $done ? [] : booking_available();
 require __DIR__ . '/templates/header.php';
 ?>
 
-<section class="page-hero page-hero--center">
-  <span class="hero-glow page-hero__glow"></span>
-  <div class="container">
-    <p class="eyebrow"><?= h($L['eyebrow']) ?></p>
-    <h1><?= h($done ? $L['ok_h'] : $L['h1']) ?></h1>
-    <p class="lead"><?= h($done ? $L['ok_p'] . ' ' . $done['phone'] . ' — ' . $done['date'] . ', ' . $done['time'] : $L['lead']) ?></p>
-  </div>
-</section>
+<?php
+$hero = ['eyebrow' => $L['eyebrow'], 'title' => h($done ? $L['ok_h'] : $L['h1']), 'lead' => $done ? $L['ok_p'] . ' ' . $done['phone'] . ' — ' . $done['date'] . ', ' . $done['time'] : $L['lead'],
+    'shapes' => ['calendar' => $L['eyebrow'], 'phone' => $L['phone']]];
+require __DIR__ . '/templates/sub-hero.php';
+?>
 
 <section class="section section--tight">
   <div class="container container--narrow">
@@ -194,7 +225,7 @@ require __DIR__ . '/templates/header.php';
       <h2 class="book-step"><?= h($L['step1']) ?></h2>
       <div class="book-cal">
         <div class="book-cal__head" aria-hidden="true">
-          <?php foreach (($lang === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['Po', 'Ut', 'St', 'Št', 'Pi']) as $wdName): ?><span><?= h($wdName) ?></span><?php endforeach; ?>
+          <?php foreach ((['cs' => ['Po', 'Út', 'St', 'Čt', 'Pá'], 'en' => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']][$lang] ?? ['Po', 'Ut', 'St', 'Št', 'Pi']) as $wdName): ?><span><?= h($wdName) ?></span><?php endforeach; ?>
         </div>
         <?php
         $weeks = [];
@@ -244,7 +275,7 @@ require __DIR__ . '/templates/header.php';
         </div>
         <div class="field">
           <label for="b-phone"><?= h($L['phone']) ?> *</label>
-          <input type="tel" id="b-phone" name="phone" value="<?= h($old['phone']) ?>" autocomplete="tel" placeholder="+421 …" required>
+          <input type="tel" id="b-phone" name="phone" value="<?= h($old['phone']) ?>" autocomplete="tel" placeholder="<?= $lang === 'cs' ? '+420' : '+421' ?> …" required>
           <?php if (!empty($errors['phone'])): ?><p class="field-error"><?= h($errors['phone']) ?></p><?php endif; ?>
         </div>
       </div>
@@ -320,5 +351,7 @@ require __DIR__ . '/templates/header.php';
   });
 })();
 </script>
+
+<?php if ($done) { $thanksText = $L['ok_p'] . ' ' . $done['phone'] . ' — ' . $done['date'] . ', ' . $done['time']; require __DIR__ . '/templates/thanks.php'; } ?>
 
 <?php require __DIR__ . '/templates/footer.php'; ?>

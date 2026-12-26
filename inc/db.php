@@ -194,6 +194,39 @@ function db_migrate(PDO $pdo): void
         }
         $pdo->exec('PRAGMA user_version = 7');
     }
+
+    // čeština: nové stĺpce *_cs + preklady existujúceho obsahu (dopĺňajú sa len prázdne polia)
+    if ($version < 8) {
+        $add = [
+            'categories' => ['name_cs'],
+            'projects' => ['title_cs', 'summary_cs', 'description_cs', 'tags_cs', 'client_cs'],
+            'posts' => ['title_cs', 'summary_cs', 'body_cs'],
+        ];
+        $seed = require __DIR__ . '/content-cs.php';
+        $pdo->beginTransaction();
+        foreach ($add as $table => $columns) {
+            $cols = array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(PDO::FETCH_ASSOC), 'name');
+            foreach ($columns as $col) {
+                if (!in_array($col, $cols, true)) {
+                    $pdo->exec("ALTER TABLE $table ADD COLUMN $col TEXT NOT NULL DEFAULT ''");
+                }
+            }
+        }
+        $cat = $pdo->prepare("UPDATE categories SET name_cs = ? WHERE slug = ? AND name_cs = ''");
+        foreach ($seed['categories'] as $slug => $name) {
+            $cat->execute([$name, $slug]);
+        }
+        foreach (['projects', 'posts'] as $table) {
+            foreach ($seed[$table] as $slug => $texts) {
+                foreach ($texts as $base => $text) {
+                    $pdo->prepare("UPDATE $table SET {$base}_cs = ? WHERE slug = ? AND {$base}_cs = ''")
+                        ->execute([str_replace("\r\n", "\n", $text), $slug]);
+                }
+            }
+        }
+        $pdo->exec('PRAGMA user_version = 8');
+        $pdo->commit();
+    }
 }
 
 function db_seed(PDO $pdo): void

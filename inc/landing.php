@@ -11,7 +11,7 @@ return [
     'tvorba-webstranok' => [
         'nav' => 'Tvorba webstránok',
         'title' => 'Tvorba webstránok — moderné weby, ktoré predávajú | Clicki',
-        'desc' => 'Tvorba webstránok pre firmy, živnostníkov aj značky. Rýchle, responzívne weby so SEO základom a administráciou. Nezáväzná ponuka do 12 hodín.',
+        'desc' => 'Tvorba webstránok pre firmy, živnostníkov aj značky. Rýchle, responzívne weby so SEO základom a administráciou. Nezáväzná ponuka do 6 hodín.',
         'h1' => 'Tvorba webstránok, ktoré vám prinášajú dopyty',
         'eyebrow' => 'Tvorba webstránok',
         'lead' => 'Postavíme vám webstránku, ktorá vyzerá profesionálne, načíta sa za sekundu a je pripravená na to, aby ju Google našiel. Od návrhu cez programovanie až po spustenie a zaškolenie, všetko s jedným kontaktom.',

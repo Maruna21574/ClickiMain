@@ -16,43 +16,75 @@ $projects = get_projects();
 $usedSlugs = array_column($projects, 'category_slug');
 $filterCategories = array_filter($categories, fn($c) => in_array($c['slug'], $usedSlugs, true));
 
-$heroVideoName = 'portfolio';
-require __DIR__ . '/templates/hero-video.php';
 require __DIR__ . '/templates/header.php';
 ?>
 
-<section class="page-hero<?= $heroHasVideo ? ' page-hero--video' : '' ?>">
-  <?php if ($heroHasVideo): require __DIR__ . '/templates/hero-video-media.php'; else: ?>
-  <span class="hero-glow page-hero__glow"></span>
-  <?php endif; ?>
-  <div class="container">
-    <p class="eyebrow"><?= h(t('portfolio.hero.eyebrow')) ?></p>
-    <h1><?= h(t('portfolio.hero.title')) ?></h1>
-    <p class="lead"><?= h(t('portfolio.hero.subtitle')) ?></p>
-  </div>
-</section>
+<?php
+$hero = ['eyebrow' => t('portfolio.hero.eyebrow'), 'title' => h(t('portfolio.hero.title')), 'lead' => t('portfolio.hero.subtitle'),
+    'shapes' => ['web' => t('hero.morph.web'), 'photo' => t('hero.morph.photo'), 'cart' => 'E-shop', 'logo' => 'Clicki']];
+require __DIR__ . '/templates/sub-hero.php';
+?>
 
-<section class="section section--tight">
+<?php
+$groups = [];
+foreach ($projects as $p) {
+    $groups[$p['category_slug'] === 'foto' ? 'foto' : $p['category_slug']][] = $p;
+}
+$hiddenCat = fn(string $slug): string => ($activeCategory !== 'all' && $slug !== $activeCategory) ? ' hidden' : '';
+?>
+<div class="archive">
   <div class="container">
-    <div class="filter-bar" data-filter-bar>
-      <button type="button" class="filter-btn<?= $activeCategory === 'all' ? ' is-active' : '' ?>" data-filter="all"><?= h(t('portfolio.filter.all')) ?></button>
+    <div class="works__filter" data-filter-bar>
+      <button type="button" class="filter-btn<?= $activeCategory === 'all' ? ' is-active' : '' ?>" data-filter="all"><?= h(t('portfolio.filter.all')) ?> <sup><?= count($projects) ?></sup></button>
       <?php foreach ($filterCategories as $cat): ?>
-      <button type="button" class="filter-btn<?= $activeCategory === $cat['slug'] ? ' is-active' : '' ?>" data-filter="<?= h($cat['slug']) ?>"><?= h(field($cat, 'name')) ?></button>
+      <button type="button" class="filter-btn<?= $activeCategory === $cat['slug'] ? ' is-active' : '' ?>" data-filter="<?= h($cat['slug']) ?>"><?= h(field($cat, 'name')) ?> <sup><?= count($groups[$cat['slug']] ?? []) ?></sup></button>
       <?php endforeach; ?>
+    </div>
+  </div>
+
+  <div data-project-grid>
+    <?php foreach ($filterCategories as $cat): if ($cat['slug'] === 'foto') continue; ?>
+    <div class="container works__group" data-work-group<?= $hiddenCat($cat['slug']) ?>>
+      <h2 class="archive__title"><?= h(field($cat, 'name')) ?></h2>
+      <div class="cases">
+        <?php $total = count($groups[$cat['slug']]);
+        foreach ($groups[$cat['slug']] as $i => $p) {
+            $no = $i + 1;
+            require __DIR__ . '/templates/case-panel.php';
+        } ?>
+      </div>
+    </div>
+    <?php endforeach; ?>
+
+    <div class="archive__clients" data-drift>
+      <?php require __DIR__ . '/templates/clients.php'; ?>
     </div>
 
-    <div class="grid portfolio-grid" data-project-grid>
-      <?php foreach ($projects as $p):
-          $hidden = ($activeCategory !== 'all' && $p['category_slug'] !== $activeCategory);
-      ?>
-      <?php $cardAttr = 'data-category="' . h($p['category_slug']) . '"' . ($hidden ? ' style="display:none;"' : '');
-            require __DIR__ . '/templates/project-card.php'; ?>
-      <?php endforeach; ?>
+    <?php foreach ($filterCategories as $cat): if ($cat['slug'] !== 'foto') continue; ?>
+    <div class="container works__group" data-work-group<?= $hiddenCat('foto') ?>>
+      <h2 class="archive__title"><?= h(field($cat, 'name')) ?></h2>
+      <div class="shots" data-drift>
+        <?php for ($col = 0; $col < 3; $col++): ?>
+        <div class="shots__col">
+          <?php foreach ($groups['foto'] as $i => $p): if ($i % 3 !== $col) continue; ?>
+          <a href="/projekt?slug=<?= urlencode($p['slug']) ?>" class="shot" data-category="foto">
+            <img src="<?= h(thumb(cover_image($p), 960)) ?>" alt="<?= h(field($p, 'title')) ?>" loading="lazy" decoding="async">
+            <span class="shot__cap"><strong><?= h(field($p, 'title')) ?></strong><small><?= h($p['client']) ?></small></span>
+          </a>
+          <?php endforeach; ?>
+        </div>
+        <?php endfor; ?>
+      </div>
     </div>
+    <?php endforeach; ?>
 
     <p data-empty-msg style="display:none;text-align:center;color:var(--text-faint);padding-block:2rem;"><?= h(t('portfolio.empty')) ?></p>
   </div>
-</section>
+</div>
 
-<?php $extraScripts = ['/assets/js/portfolio.js']; ?>
+<?php require __DIR__ . '/templates/topics.php'; ?>
+
+<?php $ctaTitle = t('portfolio.cta_title'); require __DIR__ . '/templates/cta-band.php'; ?>
+
+<?php $extraScripts = [asset('/assets/js/portfolio.js'), asset('/assets/js/archive.js')]; ?>
 <?php require __DIR__ . '/templates/footer.php'; ?>

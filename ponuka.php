@@ -13,7 +13,9 @@ $success = isset($_GET['odoslane']);
 // predvolený stav konfigurátora (alebo to, čo používateľ poslal)
 $sel = [
     'type' => 'web',
-    'pages' => $cfg['types']['web']['pages']['included'] ?? 5,
+    'pagelist' => array_keys(array_filter($cfg['page_list'], fn($p) => !empty($p['default']))),
+    'pages_extra' => 0,
+    'pages_unsure' => 0,
     'products' => 'small',
     'features' => [],
     'languages' => 0,
@@ -29,6 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
     $sel['express'] = !empty($_POST['express']) ? 1 : 0;
+    $sel['pages_unsure'] = !empty($_POST['pages_unsure']) ? 1 : 0;
+    $sel['pagelist'] = array_map('strval', (array)($_POST['pagelist'] ?? [])); // nič nezakliknuté = prázdne
     foreach ($old as $k => $v) {
         $old[$k] = trim((string)($_POST[$k] ?? ''));
     }
@@ -84,9 +88,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         db()->prepare('INSERT INTO messages (name, email, phone, budget, website, message) VALUES (?, ?, ?, ?, ?, ?)')
             ->execute([$old['name'], $old['email'], $old['phone'], $budget, $website, $message]);
 
-        $name = str_replace(["\r", "\n"], ' ', $old['name']);
-        $body = "Meno: {$old['name']}\nE-mail: {$old['email']}\nTelefón: {$old['phone']}\nAktuálny web: " . ($website ?: '—') . "\n\n$message\n";
-        @mail(ADMIN_EMAIL, 'Nový dopyt z konfigurátora Clicki od ' . $name, $body, 'From: ' . MAIL_FROM . "\r\nReply-To: " . $old['email']);
+        $selectionNow = quote_selection($sel);
+        $estimateRows = [];
+        foreach ($est['items'] as $it) {
+            $estimateRows[$it['label']] = ($it['from'] ? 'od ' : '') . format_price($it['price']);
+        }
+        $estimateRows['Spolu'] = $range . ($est['monthly'] ? ' + ' . format_price($est['monthly']) . ' / mes.' : '');
+        mail_admin('Nový dopyt z konfigurátora: ' . $old['name'], [
+            'Meno' => $old['name'], 'E-mail' => $old['email'], 'Telefón' => $old['phone'], 'Aktuálny web' => $website, 'Výber' => implode("\n", $selectionNow),
+        ], $old['note'], $old['email'], $old['phone'], $estimateRows);
+        mail_client('quote', $old['email'], ['name' => $old['name'], 'selection' => $selectionNow]);
 
         spam_done('ponuka');
         redirect('/ponuka?odoslane=1#quote-contact');
@@ -97,27 +108,25 @@ $selection = quote_selection($sel);
 
 // konfigurácia pre JS — iba texty, žiadne ceny
 $jsCfg = [
-    'types' => array_map(fn($t) => ['label' => pl($t['label']), 'pages' => isset($t['pages']) ? ['max' => $t['pages']['max'], 'included' => $t['pages']['included']] : null, 'products' => !empty($t['products'])], $cfg['types']),
+    'types' => array_map(fn($t) => ['label' => pl($t['label']), 'pages' => isset($t['pages']) ? ['max' => $t['pages']['max']] : null, 'products' => !empty($t['products'])], $cfg['types']),
+    'pageList' => array_map(fn($p) => pl($p['label']), $cfg['page_list']),
     'products' => array_map(fn($p) => pl($p['label']), $cfg['products']),
     'groups' => array_map(fn($g) => ['types' => $g['types'], 'items' => array_map(fn($i) => pl($i['label']), $g['items'])], $cfg['feature_groups']),
     'languages' => array_map('pl', $cfg['languages']['options']),
     'care' => array_map(fn($c) => pl($c['label']), $cfg['care']),
     'careNone' => array_key_first($cfg['care']),
     'express' => pl($cfg['express']['label']),
-    'i18n' => ['pages' => t('quote.pages_item'), 'languages' => t('quote.languages')],
+    'i18n' => ['pages' => t('quote.pages_item'), 'more' => t('quote.pages_more_item'), 'unsure' => t('quote.pages_unsure_item'), 'languages' => t('quote.languages')],
 ];
 
 require __DIR__ . '/templates/header.php';
 ?>
 
-<section class="page-hero">
-  <span class="hero-glow page-hero__glow"></span>
-  <div class="container">
-    <p class="eyebrow"><?= h(t('quote.hero.eyebrow')) ?></p>
-    <h1><?= h(t('quote.hero.title')) ?></h1>
-    <p class="lead"><?= h(t('quote.hero.subtitle')) ?></p>
-  </div>
-</section>
+<?php
+$typeShapes = ['web' => pl($cfg['types'][array_keys($cfg['types'])[1]]['label'] ?? ''), 'cart' => 'E-shop', 'app' => t('hero.morph.app'), 'code' => pl($cfg['types'][array_keys($cfg['types'])[3]]['label'] ?? '')];
+$hero = ['eyebrow' => t('quote.hero.eyebrow'), 'title' => h(t('quote.hero.title')), 'lead' => t('quote.hero.subtitle'), 'shapes' => $typeShapes];
+require __DIR__ . '/templates/sub-hero.php';
+?>
 
 <section class="section section--tight">
   <div class="container">
@@ -147,19 +156,35 @@ require __DIR__ . '/templates/header.php';
           <fieldset class="quote-step" data-reveal>
             <legend class="quote-step__title"><?= h(t('quote.step.scope')) ?></legend>
 
-            <?php foreach ($cfg['types'] as $key => $type): if (empty($type['pages'])) continue; $pg = $type['pages']; ?>
-            <div class="quote-field" data-show-for="<?= h($key) ?>">
-              <div class="quote-field__head">
-                <label for="q-pages"><?= h(t('quote.pages')) ?></label>
-                <output class="quote-field__value" for="q-pages" data-pages-out><?= (int)$sel['pages'] ?></output>
+            <div class="quote-field" data-show-for="<?= h(implode(' ', array_keys(array_filter($cfg['types'], fn($t) => !empty($t['pages']))))) ?>" data-pages>
+              <p class="quote-field__label"><?= h(t('quote.pages')) ?></p>
+              <p class="quote-field__hint quote-field__hint--top"><?= h(t('quote.pages_hint')) ?></p>
+              <div class="pill-group" data-page-pills>
+                <?php foreach ($cfg['page_list'] as $key => $page): ?>
+                <label class="opt opt--pill opt--page">
+                  <input type="checkbox" name="pagelist[]" value="<?= h($key) ?>" <?= in_array($key, $sel['pagelist'], true) ? 'checked' : '' ?>>
+                  <span class="opt__body"><?= h(pl($page['label'])) ?></span>
+                </label>
+                <?php endforeach; ?>
               </div>
-              <input type="range" id="q-pages" name="pages" min="1" max="<?= (int)$pg['max'] ?>" value="<?= (int)$sel['pages'] ?>" class="range">
-              <p class="quote-field__hint"><?= h(t('quote.pages_hint')) ?></p>
+              <div class="quote-pages__foot">
+                <label class="quote-pages__extra"><?= h(t('quote.pages_other')) ?>
+                  <span class="stepper">
+                    <button type="button" data-step="-1" aria-label="−" hidden>−</button>
+                    <input type="number" name="pages_extra" min="0" max="20" value="<?= (int)$sel['pages_extra'] ?>" inputmode="numeric">
+                    <button type="button" data-step="1" aria-label="+" hidden>+</button>
+                  </span>
+                </label>
+                <label class="opt opt--pill">
+                  <input type="checkbox" name="pages_unsure" value="1" <?= $sel['pages_unsure'] ? 'checked' : '' ?>>
+                  <span class="opt__body"><?= h(t('quote.pages_unsure')) ?></span>
+                </label>
+              </div>
             </div>
-            <?php endforeach; ?>
 
             <div class="quote-field" data-show-for="<?= h(implode(' ', array_keys(array_filter($cfg['types'], fn($t) => !empty($t['products']))))) ?>">
               <p class="quote-field__label"><?= h(t('quote.products')) ?></p>
+              <p class="quote-field__hint quote-field__hint--top"><?= h(t('quote.products_hint')) ?></p>
               <div class="pill-group">
                 <?php foreach ($cfg['products'] as $key => $p): ?>
                 <label class="opt opt--pill">
@@ -172,6 +197,7 @@ require __DIR__ . '/templates/header.php';
 
             <div class="quote-field">
               <p class="quote-field__label"><?= h(t('quote.languages')) ?></p>
+              <p class="quote-field__hint quote-field__hint--top"><?= h(t('quote.languages_hint')) ?></p>
               <div class="pill-group">
                 <?php foreach ($cfg['languages']['options'] as $n => $labels): ?>
                 <label class="opt opt--pill">
@@ -185,14 +211,21 @@ require __DIR__ . '/templates/header.php';
 
           <?php foreach ($cfg['feature_groups'] as $group): ?>
           <fieldset class="quote-step" data-types="<?= h(implode(' ', $group['types'])) ?>" data-reveal>
-            <legend class="quote-step__title"><?= h(pl($group['label'])) ?></legend>
+            <legend class="quote-step__title"><?= h(pl($group['label'])) ?> <em class="quote-step__opt"><?= h(t('quote.optional')) ?></em></legend>
+            <div class="quote-step__tools">
+              <p><?= h(t('quote.skip_hint')) ?></p>
+              <div data-bulk hidden>
+                <button type="button" class="btn btn--ghost btn--sm" data-bulk-set="1"><?= h(t('quote.all')) ?></button>
+                <button type="button" class="btn btn--ghost btn--sm" data-bulk-set="0"><?= h(t('quote.none')) ?></button>
+              </div>
+            </div>
             <div class="opt-grid">
               <?php foreach ($group['items'] as $key => $item): ?>
               <label class="opt">
                 <input type="checkbox" name="features[]" value="<?= h($key) ?>" <?= in_array($key, $sel['features'], true) ? 'checked' : '' ?>>
                 <span class="opt__body opt__body--check">
                   <span class="opt__tick"><?= icon('check') ?></span>
-                  <span class="opt__label"><?= h(pl($item['label'])) ?></span>
+                  <span class="opt__label"><strong><?= h(pl($item['label'])) ?></strong><small><?= h(pl($item['desc'])) ?></small></span>
                 </span>
               </label>
               <?php endforeach; ?>
@@ -201,7 +234,8 @@ require __DIR__ . '/templates/header.php';
           <?php endforeach; ?>
 
           <fieldset class="quote-step" data-reveal>
-            <legend class="quote-step__title"><?= h(t('quote.step.care')) ?></legend>
+            <legend class="quote-step__title"><?= h(t('quote.step.care')) ?> <em class="quote-step__opt"><?= h(t('quote.optional')) ?></em></legend>
+            <div class="quote-step__tools"><p><?= h(t('quote.care_hint')) ?></p></div>
             <div class="opt-grid opt-grid--care">
               <?php foreach ($cfg['care'] as $key => $c): ?>
               <label class="opt">
@@ -269,13 +303,16 @@ require __DIR__ . '/templates/header.php';
         <aside class="quote__summary">
           <div class="quote-summary">
             <p class="quote-summary__eyebrow"><?= h(t('quote.summary.title')) ?></p>
+            <?php $hasPages = !empty($cfg['types'][$sel['type']]['pages'] ?? null); ?>
             <ul class="quote-summary__items" data-items>
-              <?php foreach ($selection as $label): ?>
-              <li><?= icon('check') ?><span><?= h($label) ?></span></li>
+              <?php foreach ($selection as $i => $label):
+                  // zoznam stránok "Stránky: 5 (Domov, …)" ukážeme ako štítky
+                  $chips = ($hasPages && $i === 1 && preg_match('/^(.*?) \((.*)\)$/u', $label, $m)) ? explode(', ', $m[2]) : []; ?>
+              <li><?= icon('check') ?><span><?= h($chips ? $m[1] : $label) ?><?php if ($chips): ?><span class="quote-summary__chips"><?php foreach ($chips as $chip): ?><i><?= h($chip) ?></i><?php endforeach; ?></span><?php endif; ?></span></li>
               <?php endforeach; ?>
             </ul>
             <a href="#quote-contact" class="btn btn--primary btn--block"><?= h(t('quote.summary.cta')) ?> <?= icon('arrow-right') ?></a>
-            <p class="quote-summary__note"><?= h(pl($cfg['note'])) ?></p>
+            <p class="quote-summary__note"><?= h(t('cta.perk1.title')) ?> · <?= h(t('cta.perk2.title')) ?></p>
           </div>
         </aside>
       </div>
@@ -293,5 +330,6 @@ require __DIR__ . '/templates/header.php';
 
 <script type="application/json" id="quote-config"><?= json_encode($jsCfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 
-<?php $extraScripts = ['/assets/js/ponuka.js']; ?>
+<?php $extraScripts = [asset('/assets/js/ponuka.js')]; ?>
+<?php if ($success) { $thanksText = t('quote.form.success'); require __DIR__ . '/templates/thanks.php'; } ?>
 <?php require __DIR__ . '/templates/footer.php'; ?>

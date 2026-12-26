@@ -12,3 +12,7 @@ Thumbs.db
 
 # Automaticky generované náhľady fotiek
 /uploads/thumbs/
+
+# heslo k e-mailovej schránke a záznam o odosielaní
+/inc/mail-config.php
+/data/mail.log

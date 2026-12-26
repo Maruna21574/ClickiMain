@@ -8,6 +8,11 @@ $activeNav = 'contact';
 $errors = [];
 $old = ['name' => '', 'email' => '', 'phone' => '', 'budget' => '', 'website' => '', 'message' => ''];
 $success = isset($_GET['odoslane']);
+$successText = t(isset($_GET['volanie']) ? 'cb.success' : 'contact.form.success');
+$cbError = ['chyba' => t('cb.error'), 'limit' => t('contact.form.too_many')][(string)(is_string($_GET['volanie'] ?? null) ? $_GET['volanie'] : '')] ?? '';
+$topics = contact_topics();
+// vybrané témy: z odkazu (?tema=seo) alebo z odoslaného formulára
+$picked = array_values(array_intersect(array_keys($topics), array_filter((array)($_POST['temy'] ?? $_GET['tema'] ?? []), 'is_string')));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old['name'] = trim((string)($_POST['name'] ?? ''));
@@ -46,41 +51,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($errors)) {
-        $stmt = db()->prepare('INSERT INTO messages (name, email, phone, budget, website, message) VALUES (?, ?, ?, ?, ?, ?)');
-        $stmt->execute([$old['name'], $old['email'], $old['phone'], $old['budget'], $website, $old['message']]);
+        $interest = implode(', ', array_map(fn($key) => $topics[$key]['label'], $picked));
+        $text = ($interest !== '' ? "Záujem o: $interest\n\n" : '') . $old['message'];
 
-        $subject = 'Nový dopyt z webu Clicki od ' . str_replace(["\r", "\n"], ' ', $old['name']);
-        $body = "Meno: {$old['name']}\nE-mail: {$old['email']}\nTelefón: {$old['phone']}\nRozpočet: {$old['budget']}\nAktuálny web: " . ($website ?: '—') . "\n\nSpráva:\n{$old['message']}\n";
-        $headers = 'From: ' . MAIL_FROM . "\r\nReply-To: " . $old['email'];
-        @mail(ADMIN_EMAIL, $subject, $body, $headers);
+        $stmt = db()->prepare('INSERT INTO messages (name, email, phone, budget, website, message) VALUES (?, ?, ?, ?, ?, ?)');
+        $stmt->execute([$old['name'], $old['email'], $old['phone'], $old['budget'], $website, $text]);
+
+        mail_admin('Nový dopyt z webu: ' . $old['name'], [
+            'Meno' => $old['name'], 'E-mail' => $old['email'], 'Telefón' => $old['phone'], 'Záujem o' => $interest, 'Rozpočet' => $old['budget'], 'Aktuálny web' => $website,
+        ], $old['message'], $old['email'], $old['phone']);
+        $budgets = array_map(fn($i) => t('contact.form.budget_' . $i), [1, 2, 3, 4]);
+        mail_client('contact', $old['email'], ['name' => $old['name'], 'topics' => array_map(fn($key) => $topics[$key]['label'], $picked), 'budget' => in_array($old['budget'], $budgets, true) ? $old['budget'] : '']);
 
         spam_done('kontakt');
         redirect('/kontakt?odoslane=1');
     }
 }
 
-$heroVideoName = 'contact';
-require __DIR__ . '/templates/hero-video.php';
 require __DIR__ . '/templates/header.php';
 ?>
 
-<section class="page-hero<?= $heroHasVideo ? ' page-hero--video' : '' ?>">
-  <?php if ($heroHasVideo): require __DIR__ . '/templates/hero-video-media.php'; else: ?>
-  <span class="hero-glow page-hero__glow"></span>
-  <?php endif; ?>
-  <div class="container">
-    <p class="eyebrow"><?= h(t('contact.hero.eyebrow')) ?></p>
-    <h1><?= h(t('contact.hero.title')) ?></h1>
-    <p class="lead"><?= h(t('contact.hero.subtitle')) ?></p>
-  </div>
-</section>
+<?php
+$hero = ['eyebrow' => t('contact.hero.eyebrow'), 'title' => h(t('contact.hero.title')), 'lead' => t('contact.hero.subtitle'),
+    'shapes' => ['chat' => t('nav.contact'), 'mail' => t('contact.info.email_label'), 'phone' => t('contact.info.phone_label')]];
+require __DIR__ . '/templates/sub-hero.php';
+?>
 
-<section class="section section--tight">
+<section class="section section--tight contact-form" id="dopyt">
   <div class="container">
     <div class="contact-layout">
       <div data-reveal>
         <?php if ($success): ?>
-          <div class="form-alert form-alert--success"><?= h(t('contact.form.success')) ?></div>
+          <div class="form-alert form-alert--success"><?= h($successText) ?></div>
         <?php endif; ?>
         <?php if (!empty($errors) && is_array($errors) && isset($errors[0])): ?>
           <div class="form-alert form-alert--error"><?= h($errors[0]) ?></div>
@@ -91,6 +93,17 @@ require __DIR__ . '/templates/header.php';
         <form method="post" action="/kontakt" novalidate>
           <?= csrf_field() ?>
           <?= spam_fields('kontakt') ?>
+          <fieldset class="topic-pick">
+            <legend><?= h(t('contact.form.topics')) ?></legend>
+            <div class="pill-group">
+              <?php foreach ($topics as $key => $topic): ?>
+              <label class="opt opt--pill">
+                <input type="checkbox" name="temy[]" value="<?= h($key) ?>" <?= in_array($key, $picked, true) ? 'checked' : '' ?>>
+                <span class="opt__body"><?= h($topic['label']) ?></span>
+              </label>
+              <?php endforeach; ?>
+            </div>
+          </fieldset>
           <div class="field-row">
             <div class="field">
               <label for="name"><?= h(t('contact.form.name')) ?> *</label>
@@ -110,7 +123,7 @@ require __DIR__ . '/templates/header.php';
             </div>
             <div class="field">
               <label for="budget"><?= h(t('contact.form.budget')) ?></label>
-              <select id="budget" name="budget">
+              <select id="budget" name="budget" data-select>
                 <option value=""><?= h(t('contact.form.budget_placeholder')) ?></option>
                 <option value="<?= h(t('contact.form.budget_1')) ?>" <?= $old['budget'] === t('contact.form.budget_1') ? 'selected' : '' ?>><?= h(t('contact.form.budget_1')) ?></option>
                 <option value="<?= h(t('contact.form.budget_2')) ?>" <?= $old['budget'] === t('contact.form.budget_2') ? 'selected' : '' ?>><?= h(t('contact.form.budget_2')) ?></option>
@@ -155,6 +168,8 @@ require __DIR__ . '/templates/header.php';
           <a href="/konzultacia" class="btn btn--primary btn--sm"><?= icon('calendar') ?> <?= h(t('fab.book')) ?></a>
           <a href="https://wa.me/<?= h(CONTACT_WHATSAPP) ?>" target="_blank" rel="noopener" class="btn btn--ghost btn--sm"><?= icon('whatsapp') ?> WhatsApp</a>
         </div>
+        <?php if ($cbError): ?><div class="form-alert form-alert--error"><?= h($cbError) ?></div><?php endif; ?>
+        <?php require __DIR__ . '/templates/callback.php'; ?>
       </div>
 
       </div>
@@ -162,7 +177,8 @@ require __DIR__ . '/templates/header.php';
   </div>
 </section>
 
-<section class="section section--alt">
+<section class="section glow contact-faq">
+  <?php require __DIR__ . '/templates/ambient.php'; ?>
   <div class="container--narrow">
     <div class="section-head section-head--center" data-reveal>
       <p class="eyebrow" style="justify-content:center"><?= h(t('contact.faq.eyebrow')) ?></p>
@@ -178,5 +194,7 @@ require __DIR__ . '/templates/header.php';
     </div>
   </div>
 </section>
+
+<?php if ($success) { $thanksText = $successText; require __DIR__ . '/templates/thanks.php'; } ?>
 
 <?php require __DIR__ . '/templates/footer.php'; ?>

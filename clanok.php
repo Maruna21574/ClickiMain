@@ -10,12 +10,11 @@ if (!$post) {
     $pageTitle = t('blog.empty') . ' — Clicki';
     require __DIR__ . '/templates/header.php';
     ?>
-    <section class="error-page">
-      <div class="container text-center">
-        <h1><?= h(t('blog.empty')) ?></h1>
-        <p class="lead" style="margin-block:1.5rem;"><a href="/blog" class="btn btn--primary"><?= h(t('blog.back')) ?> <?= icon('arrow-right') ?></a></p>
-      </div>
-    </section>
+    <?php
+    $hero = ['eyebrow' => '404', 'title' => h(t('blog.empty')), 'shapes' => ['lost' => '404', 'doc' => 'Blog'],
+        'actions' => '<a href="/blog" class="btn btn--primary">' . h(t('blog.back')) . ' ' . icon('arrow-right') . '</a>'];
+    require __DIR__ . '/templates/sub-hero.php';
+    ?>
     <?php
     require __DIR__ . '/templates/footer.php';
     exit;
@@ -40,6 +39,8 @@ if (mb_strlen($pageDesc) < 110) {
 $pageDesc = excerpt($pageDesc, 158);
 $activeNav = '';
 $ogType = 'article';
+$altLangs = array_values(array_filter(array_keys(LANGS), fn($l) => $l === 'sk' || trim((string)($post['body_' . $l] ?? '')) !== ''));
+if (!in_array(current_lang(), $altLangs, true)) $canonical = canonical_url('sk');
 $ogImage = $cover;
 $headExtra = '<script type="application/ld+json">' . json_encode([
     '@context' => 'https://schema.org',
@@ -155,5 +156,5 @@ require __DIR__ . '/templates/header.php';
 <?php $ctaTitle = t('blog.cta_title'); $ctaText = t('blog.cta_text'); $ctaButton = t('blog.cta_button'); ?>
 <?php require __DIR__ . '/templates/cta-band.php'; ?>
 
-<?php $extraScripts = ['/assets/js/blog.js']; ?>
+<?php $extraScripts = [asset('/assets/js/blog.js')]; ?>
 <?php require __DIR__ . '/templates/footer.php'; ?>

@@ -179,18 +179,6 @@
   if (fancy) { // nasledujúce efekty sú len pre myš (bez "obmedziť pohyb")
 
   /* =========================================================
-     Svetelné gule v hero reagujú na myš
-     ========================================================= */
-  var hero = document.querySelector('.hero');
-  if (hero) {
-    hero.addEventListener('pointermove', function (e) {
-      var r = hero.getBoundingClientRect();
-      hero.style.setProperty('--px', ((e.clientX - r.left) / r.width * 2 - 1).toFixed(3));
-      hero.style.setProperty('--py', ((e.clientY - r.top) / r.height * 2 - 1).toFixed(3));
-    });
-  }
-
-  /* =========================================================
      Žiara sledujúca kurzor na kartách
      ========================================================= */
   var spotSel = '.card, .principle, .project-card, .quote-step, .bento__services, .bento__story, .tier-card';
@@ -223,7 +211,7 @@
     cx = e.clientX; cy = e.clientY;
     ring.classList.add('is-on');
     var t = e.target;
-    var view = t.closest && t.closest('.project-card, .collage__item');
+    var view = t.closest && t.closest('.project-card, .work, .case__stage, .shot, .collage__item, .wall__card');
     var link = !view && t.closest && t.closest('a, button, label, select, [role="button"], input[type="range"]');
     ring.classList.toggle('is-view', !!view);
     ring.classList.toggle('is-link', !!link);
@@ -231,12 +219,14 @@
   document.addEventListener('pointerleave', function () { ring.classList.remove('is-on'); });
   document.addEventListener('pointerdown', function () { ring.classList.add('is-down'); });
   document.addEventListener('pointerup', function () { ring.classList.remove('is-down'); });
-  (function loop() {
-    rx += (cx - rx) * 0.2;
-    ry += (cy - ry) * 0.2;
+  var ringRaf = 0;
+  var ringLoop = function () {
+    rx += (cx - rx) * 0.35;
+    ry += (cy - ry) * 0.35;
     ring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0)';
-    requestAnimationFrame(loop);
-  })();
+    ringRaf = Math.abs(cx - rx) + Math.abs(cy - ry) > 0.3 ? requestAnimationFrame(ringLoop) : 0;
+  };
+  document.addEventListener('pointermove', function () { if (!ringRaf) ringRaf = requestAnimationFrame(ringLoop); }, { passive: true });
 
   /* =========================================================
      Magnetické tlačidlá
@@ -458,6 +448,7 @@
     var ctx = cv.getContext('2d');
     var W = 0, H = 0, cell = 64, pulses = [], raf = 0, onScreen = true;
     var mouse = { x: -999, y: -999 };
+    var grid = document.createElement('canvas'), gctx = grid.getContext('2d');
 
     function spawn() {
       var cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
@@ -473,7 +464,7 @@
 
     function resize() {
       var r = cv.getBoundingClientRect();
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       W = r.width; H = r.height;
       if (!W || !H) return;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -482,43 +473,45 @@
       var n = W < 700 ? 6 : 15;
       pulses = [];
       for (var i = 0; i < n; i++) pulses.push(spawn());
+
+      // mriežka a uzly sa nemenia, kreslia sa len raz
+      grid.width = cv.width; grid.height = cv.height;
+      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gctx.lineWidth = 1;
+      gctx.strokeStyle = 'rgba(255,255,255,0.045)';
+      gctx.beginPath();
+      for (var x = 0; x <= W; x += cell) { gctx.moveTo(x + 0.5, 0); gctx.lineTo(x + 0.5, H); }
+      for (var y = 0; y <= H; y += cell) { gctx.moveTo(0, y + 0.5); gctx.lineTo(W, y + 0.5); }
+      gctx.stroke();
+      gctx.fillStyle = 'rgba(255,255,255,0.10)';
+      gctx.beginPath();
+      for (var gx = 0; gx <= W; gx += cell) {
+        for (var gy = 0; gy <= H; gy += cell) { gctx.moveTo(gx + 1.9, gy + 0.5); gctx.arc(gx + 0.5, gy + 0.5, 1.4, 0, 6.2832); }
+      }
+      gctx.fill();
     }
 
     function frame(t, last) {
-      // na mobile stačí ~30 fps
-      if (W < 700 && last !== t && t - last < 30) {
+      // 30 fps stačí, pohyb je pomalý
+      if (last !== t && t - last < 32) {
         raf = requestAnimationFrame(function (n2) { frame(n2, last); });
         return;
       }
       var dt = Math.min((t - last) / 1000, 0.05);
       ctx.clearRect(0, 0, W, H);
 
-      // mriežka
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(255,255,255,0.045)';
-      ctx.beginPath();
-      for (var x = 0; x <= W; x += cell) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
-      for (var y = 0; y <= H; y += cell) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
-      ctx.stroke();
+      ctx.drawImage(grid, 0, 0, W, H);
 
-      // uzly: všetky naraz jedným ťahom, rozsvietené pri kurzore zvlášť
-      var hot = [];
-      ctx.fillStyle = 'rgba(255,255,255,0.10)';
-      ctx.beginPath();
-      for (var gx = 0; gx <= W; gx += cell) {
-        for (var gy = 0; gy <= H; gy += cell) {
-          var d = Math.hypot(gx - mouse.x, gy - mouse.y);
-          if (d < 190) { hot.push(gx, gy, 1 - d / 190); continue; }
-          ctx.moveTo(gx + 1.9, gy + 0.5);
-          ctx.arc(gx + 0.5, gy + 0.5, 1.4, 0, 6.2832);
+      // uzly pri kurzore sa rozsvietia
+      if (mouse.x > -190 && mouse.x < W + 190 && mouse.y > -190 && mouse.y < H + 190) {
+        for (var hx = Math.ceil((mouse.x - 190) / cell) * cell; hx <= mouse.x + 190; hx += cell) {
+          for (var hy = Math.ceil((mouse.y - 190) / cell) * cell; hy <= mouse.y + 190; hy += cell) {
+            var d = Math.hypot(hx - mouse.x, hy - mouse.y);
+            if (d >= 190 || hx < 0 || hy < 0) continue;
+            ctx.fillStyle = 'rgba(244,49,130,' + (0.18 + (1 - d / 190) * 0.7).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(hx + 0.5, hy + 0.5, 1.4 + (1 - d / 190) * 2.2, 0, 6.2832); ctx.fill();
+          }
         }
-      }
-      ctx.fill();
-      for (var h = 0; h < hot.length; h += 3) {
-        ctx.fillStyle = 'rgba(244,49,130,' + (0.18 + hot[h + 2] * 0.7).toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(hot[h] + 0.5, hot[h + 1] + 0.5, 1.4 + hot[h + 2] * 2.2, 0, 6.2832);
-        ctx.fill();
       }
 
       // impulzy putujúce po mriežke (na križovatkách občas odbočia)

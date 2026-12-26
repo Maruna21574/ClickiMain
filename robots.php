@@ -6,6 +6,7 @@ echo "User-agent: *\n";
 echo "Disallow: /admin/\n";
 echo "Disallow: /data/\n";
 echo "Disallow: /inc/\n";
+echo "Disallow: /zavolajte\n";
 echo "Disallow: /*?lang=\n";
 echo "Allow: /\n\n";
 echo 'Sitemap: ' . site_url('/sitemap.xml') . "\n";

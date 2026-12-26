@@ -8,7 +8,6 @@
   var cfg = JSON.parse(cfgEl.textContent);
 
   var itemsEl = form.querySelector('[data-items]');
-  var pagesOut = form.querySelector('[data-pages-out]');
   var barType = form.querySelector('[data-bar-type]');
   var barCount = form.querySelector('[data-bar-count]');
   var checkIcon = itemsEl.querySelector('svg') ? itemsEl.querySelector('svg').outerHTML : '';
@@ -17,6 +16,40 @@
     var el = form.querySelector('[name="' + name + '"]:checked') || form.querySelector('[name="' + name + '"]:not([type="radio"]):not([type="checkbox"])');
     return el ? el.value : '';
   }
+
+  // rovnaký text ako quote_pages() v inc/functions.php
+  function pagesText(type) {
+    var unsure = form.querySelector('[name="pages_unsure"]').checked;
+    var box = form.querySelector('[data-pages]');
+    box.classList.toggle('is-unsure', unsure);
+    if (unsure) return cfg.i18n.unsure;
+    var names = Array.prototype.map.call(form.querySelectorAll('[name="pagelist[]"]:checked'), function (el) { return cfg.pageList[el.value]; });
+    var extra = Math.max(0, Math.min(20, parseInt(val('pages_extra'), 10) || 0));
+    var count = Math.max(1, Math.min(type.pages.max, names.length + extra));
+    if (extra) names.push(cfg.i18n.more.replace('%d', extra));
+    return cfg.i18n.pages.replace('%d', count) + (names.length ? ' (' + names.join(', ') + ')' : '');
+  }
+
+  // "vybrať všetko / nič" a tlačidlá + − (bez JS sú skryté)
+  form.querySelectorAll('[data-bulk], [data-step]').forEach(function (el) { el.hidden = false; });
+  form.addEventListener('click', function (e) {
+    var bulk = e.target.closest('[data-bulk-set]');
+    var step = e.target.closest('[data-step]');
+    if (bulk) {
+      bulk.closest('fieldset').querySelectorAll('[name="features[]"]').forEach(function (box) { box.checked = bulk.getAttribute('data-bulk-set') === '1'; });
+    } else if (step) {
+      var input = form.querySelector('[name="pages_extra"]');
+      input.value = Math.max(0, Math.min(20, (parseInt(input.value, 10) || 0) + +step.getAttribute('data-step')));
+    } else return;
+    update();
+  });
+
+  // dlhý zoznam sa dá posúvať — spodok sa plynule stratí, kým nie je zoskrolovaný dole
+  function fadeList() {
+    itemsEl.classList.toggle('is-more', itemsEl.scrollHeight - itemsEl.scrollTop - itemsEl.clientHeight > 4);
+  }
+  itemsEl.addEventListener('scroll', fadeList);
+  addEventListener('resize', fadeList);
 
   function update() {
     var typeKey = cfg.types[val('type')] ? val('type') : Object.keys(cfg.types)[0];
@@ -32,11 +65,7 @@
 
     var list = [type.label];
 
-    if (type.pages) {
-      var pages = Math.max(1, Math.min(type.pages.max, parseInt(val('pages'), 10) || type.pages.included));
-      if (pagesOut) pagesOut.textContent = pages;
-      list.push(cfg.i18n.pages.replace('%d', pages));
-    }
+    if (type.pages) list.push(pagesText(type));
     if (type.products && cfg.products[val('products')]) {
       list.push(cfg.products[val('products')]);
     }
@@ -58,15 +87,23 @@
     if (form.querySelector('[name="express"]:checked')) list.push(cfg.express);
 
     itemsEl.innerHTML = '';
-    list.forEach(function (label) {
+    list.forEach(function (label, i) {
       var li = document.createElement('li');
       li.innerHTML = checkIcon;
       var span = document.createElement('span');
-      span.textContent = label;
+      // zoznam stránok "Stránky: 5 (Domov, …)" ukážeme ako štítky
+      var pages = type.pages && i === 1 && /^(.*?) \((.*)\)$/.exec(label);
+      span.textContent = pages ? pages[1] : label;
+      if (pages) {
+        var chips = span.appendChild(document.createElement('span'));
+        chips.className = 'quote-summary__chips';
+        pages[2].split(', ').forEach(function (name) { chips.appendChild(document.createElement('i')).textContent = name; });
+      }
       li.appendChild(span);
       itemsEl.appendChild(li);
     });
 
+    fadeList();
     if (barType) barType.textContent = list[0];
     if (barCount) {
       barCount.hidden = list.length < 2;
@@ -76,7 +113,7 @@
 
   form.addEventListener('change', update);
   form.addEventListener('input', function (e) {
-    if (e.target.type === 'range') update();
+    if (e.target.type === 'number') update();
   });
   update();
 })();

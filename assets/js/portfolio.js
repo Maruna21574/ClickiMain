@@ -20,6 +20,10 @@
         card.style.display = match ? '' : 'none';
         if (match) visibleCount++;
       });
+      // skupina bez viditeľných projektov sa schová aj s nadpisom
+      grid.querySelectorAll('[data-work-group]').forEach(function (group) {
+        group.hidden = !group.querySelector('[data-category]:not([style*="none"])');
+      });
       if (emptyMsg) emptyMsg.style.display = visibleCount === 0 ? '' : 'none';
 
       if (history.replaceState) {

@@ -1,4 +1,4 @@
-/* Slider recenzií: šípky, pomalé automatické posúvanie (pozastaví sa pri myši / mimo obrazovky). */
+/* Slider recenzií: šípky, automatické posúvanie dookola (pozastaví sa pri myši / mimo obrazovky). */
 (function () {
   'use strict';
 
@@ -21,15 +21,38 @@
   setEdge();
   window.addEventListener('resize', setEdge);
 
+  // nekonečná slučka: za kartami sú ich dve kópie a poloha sa nebadane vracia o jednu sadu
+  var originals = [].slice.call(track.querySelectorAll('.review'));
+  for (var copy = 0; copy < 2; copy++) {
+    originals.forEach(function (card) {
+      var clone = card.cloneNode(true);
+      clone.setAttribute('aria-hidden', 'true');
+      track.appendChild(clone);
+    });
+  }
+  function setWidth() { return track.children[originals.length].offsetLeft - originals[0].offsetLeft; }
+  function jump(by) {
+    // offsetWidth vynúti prepočet: bez neho by prehliadač kartu "prichytil" späť na pôvodné miesto
+    track.style.scrollSnapType = 'none';
+    void track.offsetWidth;
+    track.scrollLeft += by;
+    void track.offsetWidth;
+    track.style.scrollSnapType = '';
+  }
+  var settle;
+  track.addEventListener('scroll', function () {
+    clearTimeout(settle);
+    settle = setTimeout(function () { if (track.scrollLeft >= setWidth() - 2) jump(-setWidth()); }, 160);
+  }, { passive: true });
+
   function stepSize() {
     var card = track.querySelector('.review');
     if (!card) return track.clientWidth;
     return card.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap || 0);
   }
-  function atEnd() { return track.scrollLeft + track.clientWidth >= track.scrollWidth - 4; }
   function go(dir) {
-    if (dir > 0 && atEnd()) { track.scrollTo({ left: 0, behavior: 'smooth' }); return; }
-    if (dir < 0 && track.scrollLeft <= 4) { track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' }); return; }
+    if (dir > 0 && track.scrollLeft >= setWidth() - 2) jump(-setWidth());
+    if (dir < 0 && track.scrollLeft < stepSize() - 2) jump(setWidth());
     track.scrollBy({ left: dir * stepSize(), behavior: 'smooth' });
   }
 
@@ -51,5 +74,5 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (e) { onScreen = e[0].isIntersecting; }).observe(root);
   }
-  setInterval(function () { if (!paused && onScreen && !document.hidden) go(1); }, 5200);
+  setInterval(function () { if (!paused && onScreen && !document.hidden) go(1); }, 4000);
 })();

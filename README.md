@@ -41,8 +41,8 @@ Apache (Menu → Apache → reštart) a mal by sa `clicki.test` vytvoriť automa
   reálnymi, keď budú k dispozícii.
 - **Kontaktné údaje** — telefón a adresa v `kontakt.php` sú placeholder, uprav priamo v súbore
   (alebo presuň do `inc/config.php`, ak budeš pridávať ďalšie kontaktné kanály).
-- **Sociálne siete** — odkazy vo footeri (`templates/footer.php`) vedú zatiaľ na `#`, doplň
-  reálne URL.
+- **Sociálne siete** — doplň `SOCIAL_INSTAGRAM` a `SOCIAL_FACEBOOK` v `inc/config.php`; kým sú prázdne,
+  ikony sa v pätičke nezobrazujú.
 - **Logá a favicon** — `assets/img/clicki_logo_white.png`, `clicki_hero.png`,
   `favicon_clicki.png`, `clicki_favicon_small.png` sú tie, čo si nahral na začiatku.
 

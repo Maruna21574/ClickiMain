@@ -21,12 +21,16 @@ $data = $project ?: [
     'category_id' => $categories[0]['id'] ?? 0,
     'slug' => '', 'title_sk' => '', 'title_en' => '',
     'summary_sk' => '', 'summary_en' => '', 'description_sk' => '', 'description_en' => '',
+    'title_cs' => '', 'summary_cs' => '', 'description_cs' => '', 'tags_cs' => '', 'client_cs' => '',
     'client' => '', 'year' => date('Y'), 'featured' => 0, 'sort_order' => 0, 'cover_image' => '', 'live_url' => '', 'tags_sk' => '', 'tags_en' => '',
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_verify()) {
         $errors[] = 'Neplatná relácia, skúste znova.';
+    }
+    foreach (['title_cs', 'summary_cs', 'description_cs', 'tags_cs', 'client_cs'] as $f) {
+        $data[$f] = trim((string)($_POST[$f] ?? ''));
     }
     $data['category_id'] = (int)($_POST['category_id'] ?? 0);
     $data['slug'] = slugify((string)($_POST['slug'] ?? ''));
@@ -93,6 +97,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
             $id = (int)db()->lastInsertId();
         }
+
+        db()->prepare('UPDATE projects SET title_cs=?, summary_cs=?, description_cs=?, tags_cs=?, client_cs=? WHERE id=?')
+            ->execute([$data['title_cs'], $data['summary_cs'], $data['description_cs'], $data['tags_cs'], $data['client_cs'], $id]);
 
         if (!empty($_POST['delete_images']) && is_array($_POST['delete_images'])) {
             $delStmt = db()->prepare('DELETE FROM project_images WHERE id = ? AND project_id = ?');
@@ -220,6 +227,20 @@ require __DIR__ . '/../templates/admin-header.php';
           Zvýrazniť na domovskej stránke (featured)
         </label>
       </div>
+    </div>
+  </div>
+
+  <div class="admin-card">
+    <h3 style="font-size:var(--fs-lg);margin-bottom:.4rem;">Česká verzia (CZ)</h3>
+    <p class="field-hint" style="margin-bottom:1.2rem;">Všetky polia sú nepovinné — ak je prázdne, použije sa slovenské.</p>
+    <div class="field-row">
+      <div class="field"><label>Názov (CZ)</label><input type="text" name="title_cs" value="<?= h($data['title_cs'] ?? '') ?>"></div>
+      <div class="field"><label>Krátky popis pre kartu (CZ)</label><input type="text" name="summary_cs" value="<?= h($data['summary_cs'] ?? '') ?>"></div>
+    </div>
+    <div class="field"><label>Popis projektu (CZ)</label><textarea name="description_cs" style="min-height:220px;"><?= h($data['description_cs'] ?? '') ?></textarea></div>
+    <div class="field-row">
+      <div class="field"><label>Klient (CZ, len ak sa líši)</label><input type="text" name="client_cs" value="<?= h($data['client_cs'] ?? '') ?>" placeholder="Soukromí klienti"></div>
+      <div class="field"><label>Štítky (CZ, oddeľte čiarkou)</label><input type="text" name="tags_cs" value="<?= h($data['tags_cs'] ?? '') ?>" placeholder="Návrh designu, Web na míru, SEO"></div>
     </div>
   </div>
 

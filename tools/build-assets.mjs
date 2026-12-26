@@ -1,13 +1,13 @@
 // Spojí a zminifikuje verejné CSS a JS do assets/dist/. Spustenie: node tools/build-assets.mjs
-// Po každej zmene v assets/css/*.css alebo assets/js/{consent,contact-fab,main,fx}.js treba spustiť znova a commitnúť assets/dist/.
+// Po každej zmene v assets/css/*.css alebo assets/js/{consent,contact-fab,main,fx,motion,scroll}.js treba spustiť znova a commitnúť assets/dist/.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const css = ['tokens', 'base', 'components', 'animations', 'pages', 'fx'].map(n => `assets/css/${n}.css`);
-const js = ['consent', 'contact-fab', 'main', 'fx'].map(n => `assets/js/${n}.js`);
+const css = ['tokens', 'base', 'components', 'animations', 'pages', 'fx', 'modern'].map(n => `assets/css/${n}.css`);
+const js = ['consent', 'contact-fab', 'main', 'fx', 'motion', 'scroll'].map(n => `assets/js/${n}.js`);
 
 function bundle(files, loader, out) {
   const src = files.map(f => readFileSync(join(root, f), 'utf8')).join('\n');

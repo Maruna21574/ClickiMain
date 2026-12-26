@@ -26,6 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $slug = slugify((string)($_POST['slug'] ?? ''));
         $nameSk = trim((string)($_POST['name_sk'] ?? ''));
         $nameEn = trim((string)($_POST['name_en'] ?? ''));
+        $nameCs = trim((string)($_POST['name_cs'] ?? ''));
         $icon = in_array($_POST['icon'] ?? '', $iconOptions, true) ? $_POST['icon'] : 'star';
         $sort = (int)($_POST['sort_order'] ?? 0);
 
@@ -44,6 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     db()->prepare('INSERT INTO categories (slug, name_sk, name_en, icon, sort_order) VALUES (?,?,?,?,?)')
                         ->execute([$slug, $nameSk, $nameEn, $icon, $sort]);
                 }
+                db()->prepare('UPDATE categories SET name_cs=? WHERE id=?')->execute([$nameCs, $id ?: (int)db()->lastInsertId()]);
                 redirect('/admin/categories.php');
             }
         }
@@ -59,7 +61,7 @@ if ($editId) {
         if ((int)$c['id'] === $editId) { $editing = $c; break; }
     }
 }
-$form = $editing ?: ['id' => 0, 'slug' => '', 'name_sk' => '', 'name_en' => '', 'icon' => 'star', 'sort_order' => 0];
+$form = $editing ?: ['id' => 0, 'slug' => '', 'name_sk' => '', 'name_en' => '', 'name_cs' => '', 'icon' => 'star', 'sort_order' => 0];
 
 $pageTitle = 'Kategórie — Admin Clicki';
 $adminActive = 'categories';
@@ -74,11 +76,12 @@ require __DIR__ . '/../templates/admin-header.php';
 
 <div class="admin-card" style="padding:0;overflow-x:auto;">
   <table class="admin-table">
-    <thead><tr><th>Názov (SK)</th><th>Názov (EN)</th><th>Slug</th><th>Ikona</th><th>Projektov</th><th></th></tr></thead>
+    <thead><tr><th>Názov (SK)</th><th>Názov (CZ)</th><th>Názov (EN)</th><th>Slug</th><th>Ikona</th><th>Projektov</th><th></th></tr></thead>
     <tbody>
       <?php foreach ($categories as $c): ?>
       <tr>
         <td><strong><?= h($c['name_sk']) ?></strong></td>
+        <td><?= h($c['name_cs']) ?></td>
         <td><?= h($c['name_en']) ?></td>
         <td><?= h($c['slug']) ?></td>
         <td><?= icon($c['icon']) ?></td>
@@ -106,6 +109,7 @@ require __DIR__ . '/../templates/admin-header.php';
     <input type="hidden" name="id" value="<?= (int)$form['id'] ?>">
     <div class="field-row">
       <div class="field"><label>Názov (SK)</label><input type="text" name="name_sk" value="<?= h($form['name_sk']) ?>" data-slug-source required></div>
+      <div class="field"><label>Názov (CZ, nepovinné)</label><input type="text" name="name_cs" value="<?= h($form['name_cs'] ?? '') ?>"></div>
       <div class="field"><label>Názov (EN)</label><input type="text" name="name_en" value="<?= h($form['name_en']) ?>" required></div>
     </div>
     <div class="field-row">

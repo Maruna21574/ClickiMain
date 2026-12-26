@@ -19,7 +19,7 @@ $errors = [];
 
 $data = $post ?: [
     'slug' => '', 'topic' => 'web', 'title_sk' => '', 'title_en' => '', 'summary_sk' => '', 'summary_en' => '',
-    'body_sk' => '', 'body_en' => '', 'cover_image' => '', 'is_published' => 1, 'published_at' => date('Y-m-d'),
+    'body_sk' => '', 'body_en' => '', 'title_cs' => '', 'summary_cs' => '', 'body_cs' => '', 'cover_image' => '', 'is_published' => 1, 'published_at' => date('Y-m-d'),
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $data['slug'] = slugify((string)($_POST['slug'] ?? ''));
     $data['topic'] = array_key_exists((string)($_POST['topic'] ?? ''), $topics) ? (string)$_POST['topic'] : 'web';
-    foreach (['title_sk', 'title_en', 'summary_sk', 'summary_en', 'body_sk', 'body_en'] as $f) {
+    foreach (['title_sk', 'title_en', 'title_cs', 'summary_sk', 'summary_en', 'summary_cs', 'body_sk', 'body_en', 'body_cs'] as $f) {
         $data[$f] = trim((string)($_POST[$f] ?? ''));
     }
     $data['is_published'] = isset($_POST['is_published']) ? 1 : 0;
@@ -66,6 +66,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db()->prepare('INSERT INTO posts (slug, topic, title_sk, title_en, summary_sk, summary_en, body_sk, body_en, cover_image, is_published, published_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
                 ->execute($vals);
         }
+        db()->prepare('UPDATE posts SET title_cs=?, summary_cs=?, body_cs=? WHERE id=?')
+            ->execute([$data['title_cs'], $data['summary_cs'], $data['body_cs'], $isEdit ? $id : (int)db()->lastInsertId()]);
         redirect('/admin/blog.php');
     }
 }
@@ -148,6 +150,14 @@ require __DIR__ . '/../templates/admin-header.php';
         </label>
       </div>
     </div>
+  </div>
+
+  <div class="admin-card">
+    <h3 style="font-size:var(--fs-lg);margin-bottom:.4rem;">Česká verzia (CZ)</h3>
+    <p class="field-hint" style="margin-bottom:1.2rem;">Všetky polia sú nepovinné — ak je prázdne, použije sa slovenské.</p>
+    <div class="field"><label>Názov (CZ)</label><input type="text" name="title_cs" value="<?= h($data['title_cs'] ?? '') ?>"></div>
+    <div class="field"><label>Krátky popis (CZ)</label><textarea name="summary_cs" style="min-height:90px;"><?= h($data['summary_cs'] ?? '') ?></textarea></div>
+    <div class="field"><label>Text článku (CZ)</label><textarea name="body_cs" style="min-height:320px;"><?= h($data['body_cs'] ?? '') ?></textarea></div>
   </div>
 
   <div class="admin-card">

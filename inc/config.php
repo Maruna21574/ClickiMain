@@ -16,7 +16,7 @@ define('UPLOADS_URL', '/uploads/projects');
 
 define('SITE_NAME', 'Clicki');
 define('ADMIN_EMAIL', 'info@clicki.sk');
-define('MAIL_FROM', 'web@clicki.sk');
+define('MAIL_FROM', 'info@clicki.sk');
 
 define('MAX_UPLOAD_BYTES', 6 * 1024 * 1024);
 define('ALLOWED_IMAGE_EXT', ['jpg', 'jpeg', 'png', 'webp']);
@@ -36,3 +36,7 @@ define('LEGAL_ADDRESS', '');
 define('CONTACT_PHONE', '+421940391243');
 define('CONTACT_PHONE_DISPLAY', '+421 940 391 243');
 define('CONTACT_WHATSAPP', '421940391243');
+
+// Sociálne siete v pätičke — ikona sa zobrazí len pri vyplnenej adrese
+define('SOCIAL_INSTAGRAM', '');
+define('SOCIAL_FACEBOOK', '');

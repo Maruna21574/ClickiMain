@@ -24,9 +24,10 @@ $ctaPoster = is_file(SITE_ROOT . '/assets/video/cta-poster.jpg') ? '/assets/vide
         <h2><?= h($ctaTitle) ?></h2>
         <p class="cta-band__text"><?= h($ctaText) ?></p>
         <div class="cta-band__actions">
-          <a href="/kontakt" class="btn btn--primary"><?= h($ctaButton) ?> <?= icon('arrow-right') ?></a>
-          <a href="/ponuka" class="btn btn--ghost"><?= h(t('cta.quote')) ?> <?= icon('arrow-right') ?></a>
+          <a href="<?= h(!empty($ctaTopic) && $ctaTopic !== 'web' ? topic_url($ctaTopic) : '/kontakt') ?>" class="btn btn--primary"><?= h($ctaButton) ?> <?= icon('arrow-right') ?></a>
+          <?php if (empty($ctaTopic) || $ctaTopic === 'web'): ?><a href="/ponuka" class="btn btn--ghost"><?= h(t('cta.quote')) ?> <?= icon('arrow-right') ?></a><?php endif; ?>
         </div>
+        <?php require __DIR__ . '/callback.php'; ?>
       </div>
 
       <ul class="cta-band__perks">

@@ -3,6 +3,22 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/antispam.php';
 require_once __DIR__ . '/booking.php';
+require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/emails.php';
+
+if (PHP_SAPI !== 'cli' && !str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/admin/')) {
+    // staré adresy /sluzby?lang=en → /en/sluzby (trvalé presmerovanie, jedna adresa pre jeden obsah)
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_GET['lang']) && is_string($_GET['lang'])) {
+        $qs = $_GET;
+        unset($qs['lang']);
+        $to = in_array($_GET['lang'], ['cs', 'en'], true) ? '/' . $_GET['lang'] : '';
+        $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        $path = preg_replace('#^/(cs|en)(?=/|$)#', '', $path) ?: '/';
+        header('Location: ' . $to . $path . ($qs ? '?' . http_build_query($qs) : ''), true, 301);
+        exit;
+    }
+    ob_start(static fn(string $html): string => isset($_SERVER['REQUEST_URI']) && preg_match('#^/(cs|en)(?=[/?]|$)#', $_SERVER['REQUEST_URI']) && str_contains(substr($html, 0, 200), '<!DOCTYPE') ? localize_links($html) : $html);
+}
 
 /* ---------- output / escaping ---------- */
 
@@ -27,12 +43,50 @@ function brand(?string $s): string
 
 /* ---------- language ---------- */
 
+/** Jazykové verzie webu v poradí, v akom sa ukazujú v prepínači. */
+const LANGS = [
+    'sk' => ['label' => 'SK', 'name' => 'Slovenčina', 'locale' => 'sk_SK', 'switch' => 'Prepnúť do slovenčiny'],
+    'cs' => ['label' => 'CZ', 'name' => 'Čeština', 'locale' => 'cs_CZ', 'switch' => 'Přepnout do češtiny'],
+    'en' => ['label' => 'EN', 'name' => 'English', 'locale' => 'en_US', 'switch' => 'Switch to English'],
+];
+
 function current_lang(): string
 {
-    if (isset($_GET['lang']) && in_array($_GET['lang'], ['sk', 'en'], true)) {
-        $_SESSION['lang'] = $_GET['lang'];
+    static $lang = null;
+    if ($lang === null) {
+        if (preg_match('#^/(cs|en)(?=[/?]|$)#', $_SERVER['REQUEST_URI'] ?? '', $m)) {
+            $lang = $m[1];
+        } else {
+            $q = $_GET['lang'] ?? '';
+            $lang = is_string($q) && isset(LANGS[$q]) ? $q : 'sk';
+        }
     }
-    return $_SESSION['lang'] ?? 'sk';
+    return $lang;
+}
+
+/** Cesta aktuálnej stránky bez jazykovej predpony a bez query. */
+function request_path(): string
+{
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $path = preg_replace(['#^/(cs|en)(?=/|$)#', '#/index\.php$#'], ['', '/'], $path);
+    return $path === '' ? '/' : $path;
+}
+
+/** Cesta v danom jazyku: lang_path('/sluzby', 'en') → /en/sluzby. */
+function lang_path(string $path, ?string $lang = null): string
+{
+    $lang = $lang ?? current_lang();
+    if ($lang === 'sk' || !str_starts_with($path, '/') || preg_match('#^/(cs|en)(?=[/?\#]|$)#', $path)) {
+        return $path;
+    }
+    return '/' . $lang . ($path === '/' ? '/' : $path);
+}
+
+/** V českej a anglickej verzii doplní predponu do všetkých interných odkazov a formulárov. */
+function localize_links(string $html): string
+{
+    $lang = current_lang();
+    return preg_replace('#\b(href|action)="/(?!/|assets/|uploads/|admin|favicon|robots\.txt|sitemap\.xml|cs/|en/)#', '$1="/' . $lang . '/', $html);
 }
 
 function load_i18n(): array
@@ -60,11 +114,12 @@ function td(string $key): array
     return is_array($val) ? $val : [];
 }
 
-/** Vyberie SK/EN pole z DB riadku, napr. field($project, 'title') -> title_sk / title_en */
+/** Vyberie jazykové pole z DB riadku, napr. field($project, 'title') -> title_sk / title_cs / title_en; prázdne nahradí slovenským. */
 function field(array $row, string $base): string
 {
     $key = $base . '_' . current_lang();
-    return $row[$key] ?? ($row[$base . '_sk'] ?? '');
+    $val = (string)($row[$key] ?? '');
+    return trim($val) !== '' ? $val : (string)($row[$base . '_sk'] ?? '');
 }
 
 /** Skratka pre názov kategórie naviazanej na projekt (category_name_sk/category_name_en z JOINu). */
@@ -83,11 +138,13 @@ function cover_image(array $projectRow): string
     return '/assets/img/placeholder.php?title=' . urlencode(field($projectRow, 'title')) . '&cat=' . urlencode($cat);
 }
 
+/** Adresa tej istej stránky v inom jazyku (absolútna, aby ju prepisovanie odkazov nechalo tak). */
 function lang_url(string $lang): string
 {
     $qs = $_GET;
-    $qs['lang'] = $lang;
-    return '?' . http_build_query($qs);
+    unset($qs['lang']);
+    if (request_path() !== '/projekt' && request_path() !== '/clanok') unset($qs['slug']);
+    return site_url(lang_path(request_path(), $lang)) . ($qs ? '?' . http_build_query($qs) : '');
 }
 
 /* ---------- misc helpers ---------- */
@@ -139,7 +196,7 @@ function normalize_url(string $raw): ?string
 
 function redirect(string $url): void
 {
-    header('Location: ' . $url);
+    header('Location: ' . lang_path($url));
     exit;
 }
 
@@ -151,7 +208,7 @@ function pricing(): array
     return $cfg ??= require __DIR__ . '/pricing.php';
 }
 
-/** Vyberie SK/EN text z cenníka (['sk' => ..., 'en' => ...]). */
+/** Vyberie text z cenníka v aktuálnom jazyku (['sk' => ..., 'cs' => ..., 'en' => ...]). */
 function pl(array $labels): string
 {
     return $labels[current_lang()] ?? $labels['sk'] ?? '';
@@ -160,6 +217,28 @@ function pl(array $labels): string
 function format_price(int $eur): string
 {
     return number_format($eur, 0, ',', "\u{00A0}") . "\u{00A0}€";
+}
+
+/**
+ * Stránky z konfigurátora: vrátia [počet, text do súhrnu].
+ * Počet = zakliknuté stránky + "ďalšie iné"; pri "neviem" sa ráta základný rozsah.
+ */
+function quote_pages(array $in, array $type): array
+{
+    $cfg = pricing();
+    if (!empty($in['pages_unsure'])) {
+        return [$type['pages']['included'], t('quote.pages_unsure_item')];
+    }
+    $names = [];
+    foreach (array_intersect_key($cfg['page_list'], array_flip(array_map('strval', (array)($in['pagelist'] ?? [])))) as $page) {
+        $names[] = pl($page['label']);
+    }
+    $extra = max(0, min(20, (int)($in['pages_extra'] ?? 0)));
+    if ($extra) {
+        $names[] = sprintf(t('quote.pages_more_item'), $extra);
+    }
+    $count = max(1, min($type['pages']['max'], count($names) - ($extra ? 1 : 0) + $extra));
+    return [$count, sprintf(t('quote.pages_item'), $count) . ($names ? ' (' . implode(', ', $names) . ')' : '')];
 }
 
 /**
@@ -174,8 +253,7 @@ function quote_selection(array $in): array
     $out = [pl($type['label'])];
 
     if (!empty($type['pages'])) {
-        $pages = max(1, min($type['pages']['max'], (int)($in['pages'] ?? $type['pages']['included'])));
-        $out[] = sprintf(t('quote.pages_item'), $pages);
+        $out[] = quote_pages($in, $type)[1];
     }
     if (!empty($type['products'])) {
         $p = $cfg['products'][$in['products'] ?? ''] ?? reset($cfg['products']);
@@ -217,10 +295,10 @@ function quote_estimate(array $in): array
     $items = [['label' => pl($type['label']), 'price' => $type['price'], 'from' => !empty($type['from'])]];
 
     if (!empty($type['pages'])) {
-        $pages = max(1, min($type['pages']['max'], (int)($in['pages'] ?? $type['pages']['included'])));
+        $pages = quote_pages($in, $type)[0];
         $extra = max(0, $pages - $type['pages']['included']);
         if ($extra) {
-            $items[] = ['label' => (current_lang() === 'en' ? "Extra pages: $extra" : "Ďalšie podstránky: $extra"), 'price' => $extra * $type['pages']['per_page'], 'from' => false];
+            $items[] = ['label' => sprintf(t('quote.extra_pages'), $extra), 'price' => $extra * $type['pages']['per_page'], 'from' => false];
         }
     }
     if (!empty($type['products'])) {
@@ -403,7 +481,7 @@ function get_category_by_slug(string $slug): ?array
 
 function get_projects(?string $categorySlug = null, ?int $limit = null, bool $featuredOnly = false): array
 {
-    $sql = 'SELECT p.*, c.slug AS category_slug, c.name_sk AS category_name_sk, c.name_en AS category_name_en
+    $sql = 'SELECT p.*, c.slug AS category_slug, c.name_sk AS category_name_sk, c.name_cs AS category_name_cs, c.name_en AS category_name_en
             FROM projects p JOIN categories c ON c.id = p.category_id WHERE 1=1';
     $params = [];
     if ($categorySlug) {
@@ -419,16 +497,29 @@ function get_projects(?string $categorySlug = null, ?int $limit = null, bool $fe
     }
     $stmt = db()->prepare($sql);
     $stmt->execute($params);
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    return array_map('localize_client', $stmt->fetchAll(PDO::FETCH_ASSOC));
+}
+
+/** Klient má okrem spoločného názvu voliteľne český tvar (napr. "Soukromí klienti"). */
+function localize_client(array $row): array
+{
+    if (current_lang() === 'cs' && !empty($row['client_cs'])) {
+        $row['client'] = $row['client_cs'];
+    }
+    // všeobecné označenia klientov (nie názvy firiem) preložené do angličtiny
+    if (current_lang() === 'en') {
+        $row['client'] = strtr((string)($row['client'] ?? ''), ['Súkromní klienti' => 'Private clients', 'Súkromný klient' => 'Private client', 'Organizátori podujatí' => 'Event organisers']);
+    }
+    return $row;
 }
 
 function get_project_by_slug(string $slug): ?array
 {
-    $stmt = db()->prepare('SELECT p.*, c.slug AS category_slug, c.name_sk AS category_name_sk, c.name_en AS category_name_en
+    $stmt = db()->prepare('SELECT p.*, c.slug AS category_slug, c.name_sk AS category_name_sk, c.name_cs AS category_name_cs, c.name_en AS category_name_en
         FROM projects p JOIN categories c ON c.id = p.category_id WHERE p.slug = ?');
     $stmt->execute([$slug]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    return $row ?: null;
+    return $row ? localize_client($row) : null;
 }
 
 /** Právne texty (ochrana osobných údajov, cookies) v aktuálnom jazyku. */
@@ -464,26 +555,27 @@ function site_url(string $path = '/'): string
     return site_base() . '/' . ltrim($path, '/');
 }
 
-/** Kanonická adresa aktuálnej stránky: bez jazykového parametra a bez zbytočných query parametrov. */
-function canonical_url(): string
+/** Kanonická adresa aktuálnej stránky v aktuálnom jazyku, bez zbytočných query parametrov. */
+function canonical_url(?string $lang = null): string
 {
-    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-    $path = preg_replace('#/index\.php$#', '/', $path);
     $keep = [];
     foreach (['slug'] as $k) {
-        if (isset($_GET[$k]) && is_string($_GET[$k]) && $_GET[$k] !== '') {
+        if (in_array(request_path(), ['/projekt', '/clanok'], true) && isset($_GET[$k]) && is_string($_GET[$k]) && $_GET[$k] !== '') {
             $keep[$k] = $_GET[$k];
         }
     }
-    return site_base() . $path . ($keep ? '?' . http_build_query($keep) : '');
+    return site_base() . lang_path(request_path(), $lang) . ($keep ? '?' . http_build_query($keep) : '');
 }
 
-/** Vstupné SEO stránky (inc/landing.php). */
+/** Vstupné SEO stránky (inc/landing.php). Pre češtinu sa texty nahradia z inc/landing_cs.php. */
 function landing_pages(): array
 {
     static $pages = null;
     if ($pages === null) {
         $pages = array_merge(require __DIR__ . '/landing.php', require __DIR__ . '/landing_more.php');
+        if (current_lang() !== 'sk') {
+            $pages = array_replace($pages, require __DIR__ . '/landing_' . current_lang() . '.php');
+        }
     }
     return $pages;
 }
@@ -517,7 +609,7 @@ function get_post_by_slug(string $slug, bool $includeDrafts = false): ?array
     return $row ?: null;
 }
 
-/** Text článku v aktuálnom jazyku; ak chýba EN verzia, použije sa slovenská. */
+/** Text článku v aktuálnom jazyku; ak chýba preklad, použije sa slovenský. */
 function post_text(array $post, string $base): string
 {
     $val = trim((string)($post[$base . '_' . current_lang()] ?? ''));
@@ -725,4 +817,91 @@ function thumb(string $src, int $width = 640): string
     $ok = @imagewebp($im, $dst, 78);
     imagedestroy($im);
     return $ok ? $rel : $src;
+}
+
+/**
+ * Odtieň (0–360) najvýraznejšej farby obrázka — pozadie projektu v archíve sa tak ladí k jeho webu.
+ * Pri čiernobielych a bielych obrázkoch vráti ružovú zo značky.
+ */
+function image_hue(string $src): int
+{
+    static $cache = [];
+    if (isset($cache[$src])) {
+        return $cache[$src];
+    }
+    $file = SITE_ROOT . thumb($src, 640);
+    if (!function_exists('imagecreatefromstring') || !is_file($file) || !($img = @imagecreatefromstring((string)file_get_contents($file)))) {
+        return $cache[$src] = 336;
+    }
+    $small = imagescale($img, 32, 20);
+    $x = $y = $weight = 0.0;
+    for ($i = 0; $i < 32; $i++) {
+        for ($j = 0; $j < imagesy($small); $j++) {
+            $c = imagecolorsforindex($small, imagecolorat($small, $i, $j));
+            $max = max($c['red'], $c['green'], $c['blue']);
+            $d = $max - min($c['red'], $c['green'], $c['blue']);
+            if ($d < 24) {
+                continue; // sivé body farbu neurčujú
+            }
+            $h = match ($max) {
+                $c['red'] => fmod(($c['green'] - $c['blue']) / $d + 6, 6),
+                $c['green'] => ($c['blue'] - $c['red']) / $d + 2,
+                default => ($c['red'] - $c['green']) / $d + 4,
+            } * 60;
+            $w = ($d / 255) ** 2;
+            $x += cos(deg2rad($h)) * $w;
+            $y += sin(deg2rad($h)) * $w;
+            $weight += $w;
+        }
+    }
+    if ($weight < 1.5) {
+        return $cache[$src] = 336;
+    }
+    $hue = (int)round(fmod(rad2deg(atan2($y, $x)) + 360, 360));
+    return $cache[$src] = ($hue > 255 && $hue < 320) ? 336 : $hue; // fialovú na web nechceme
+}
+
+/** Témy dopytu — web má konfigurátor, ostatné idú do kontaktného formulára. */
+function contact_topics(): array
+{
+    $list = [
+        'web'      => ['code', 'Web alebo e-shop', 'Web nebo e-shop', 'Website or e-shop'],
+        'redizajn' => ['layers', 'Redizajn webu', 'Redesign webu', 'Website redesign'],
+        'seo'      => ['search', 'SEO a rýchlosť', 'SEO a rychlost', 'SEO and speed'],
+        'sprava'   => ['shield', 'Správa webu', 'Správa webu', 'Website care'],
+        'reklama'  => ['trending-up', 'Reklama (Facebook, Instagram)', 'Reklama (Facebook, Instagram)', 'Ads (Facebook, Instagram)'],
+        'siete'    => ['share', 'Sociálne siete', 'Sociální sítě', 'Social media'],
+        'foto'     => ['camera', 'Fotografie', 'Fotografie', 'Photography'],
+        'grafika'  => ['palette', 'Logo a grafika', 'Logo a grafika', 'Logo and design'],
+    ];
+    $col = ['sk' => 1, 'cs' => 2, 'en' => 3][current_lang()] ?? 1;
+    return array_map(fn($t) => ['icon' => $t[0], 'label' => $t[$col]], $list);
+}
+
+/** Kam vedie dopyt na danú tému. */
+function topic_url(string $topic): string
+{
+    if ($topic === 'web') return '/ponuka';
+    return '/kontakt' . ($topic !== '' ? '?tema=' . urlencode($topic) : '') . '#dopyt';
+}
+
+/** Téma dopytu podľa služby alebo landing stránky. */
+function topic_for(string $slug): string
+{
+    if (str_contains($slug, 'fotografia') || $slug === 'foto') return 'foto';
+    return [
+        'seo' => 'seo', 'seo-optimalizacia' => 'seo', 'zrychlenie-webu' => 'seo',
+        'sprava-webu' => 'sprava', 'redizajn-webu' => 'redizajn',
+        'socialne-siete' => 'siete', 'grafika' => 'grafika', 'graficky-dizajn' => 'grafika',
+    ][$slug] ?? 'web';
+}
+
+/** Kľúč obrázka pre zdieľanie (assets/img/og/{jazyk}/{kľúč}.jpg) podľa adresy stránky. */
+function og_key(): string
+{
+    $key = trim(request_path(), '/') ?: 'home';
+    if (in_array(request_path(), ['/projekt', '/clanok'], true) && isset($_GET['slug']) && is_string($_GET['slug'])) {
+        $key .= '-' . $_GET['slug'];
+    }
+    return preg_replace('/[^a-z0-9-]+/i', '-', $key);
 }

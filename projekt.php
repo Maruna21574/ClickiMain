@@ -70,13 +70,12 @@ $host = $liveUrl ? preg_replace('#^https?://(www\.)?#i', '', rtrim($liveUrl, '/'
 require __DIR__ . '/templates/header.php';
 ?>
 
-<section class="pd-hero">
-  <span class="hero-glow page-hero__glow"></span>
+<section class="pd-hero<?= $isPhoto ? '' : ' pd-hero--web' ?>">
+  <canvas class="hero__bg" data-hero-bg aria-hidden="true"></canvas>
   <div class="container">
     <a href="/portfolio" class="back-link"><?= icon('arrow-right', 'icon') ?> <?= h(t('project.back')) ?></a>
     <div class="pd-hero__grid">
       <div class="pd-hero__text">
-        <p class="eyebrow"><?= h(cat_name($project)) ?></p>
         <h1><?= preg_replace('/\S+-\S+/u', '<span class="nowrap">$0</span>', h($title)) ?></h1>
         <p class="lead"><?= h(field($project, 'summary')) ?></p>
         <div class="pd-hero__actions">
@@ -119,27 +118,26 @@ require __DIR__ . '/templates/header.php';
   </div>
 </section>
 
-<section class="section section--tight">
-  <div class="container pd-body">
-    <aside class="pd-aside" data-reveal>
-      <dl class="pd-facts">
-        <div><dt><?= h(t('project.client')) ?></dt><dd><?= h($project['client']) ?></dd></div>
-        <div><dt><?= h(t('project.year')) ?></dt><dd><?= h($project['year']) ?></dd></div>
-        <div><dt><?= h(t('project.category')) ?></dt><dd><?= h(cat_name($project)) ?></dd></div>
-        <?php if ($liveUrl): ?>
-        <div><dt><?= h($liveMetaLabel) ?></dt><dd><a href="<?= h($liveUrl) ?>" target="_blank" rel="noopener"><?= h($liveMetaText) ?></a></dd></div>
-        <?php endif; ?>
-      </dl>
-      <?php if ($tags): ?>
-      <div class="pd-aside__tags">
-        <p class="pd-aside__label"><?= h(t('project.tags')) ?></p>
-        <div class="pd-tags"><?php foreach ($tags as $tag): ?><span class="pd-tag"><?= h($tag) ?></span><?php endforeach; ?></div>
-      </div>
-      <?php endif; ?>
-    </aside>
+<div class="container">
+  <dl class="pd-strip" data-reveal>
+    <div><dt><?= h(t('project.client')) ?></dt><dd><?= h($project['client']) ?></dd></div>
+    <div><dt><?= h(t('project.year')) ?></dt><dd><?= h($project['year']) ?></dd></div>
+    <div><dt><?= h(t('project.category')) ?></dt><dd><?= h(cat_name($project)) ?></dd></div>
+    <?php if ($liveUrl): ?>
+    <div><dt><?= h($liveMetaLabel) ?></dt><dd><a href="<?= h($liveUrl) ?>" target="_blank" rel="noopener"><?= h($liveMetaText) ?> <?= icon('arrow-up-right') ?></a></dd></div>
+    <?php endif; ?>
+  </dl>
+</div>
 
+<section class="section section--tight">
+  <div class="container pd-story">
+    <div class="pd-story__side">
+      <h2><?= h(t('project.about')) ?></h2>
+      <?php if ($tags): ?>
+      <div class="pd-tags" aria-label="<?= h(t('project.tags')) ?>"><?php foreach ($tags as $tag): ?><span class="pd-tag"><?= h($tag) ?></span><?php endforeach; ?></div>
+      <?php endif; ?>
+    </div>
     <div class="pd-text">
-      <p class="eyebrow" data-reveal><?= h(t('project.about')) ?></p>
       <?php foreach ($paragraphs as $para): ?>
       <p data-reveal><?= nl2br(h($para)) ?></p>
       <?php endforeach; ?>
@@ -197,10 +195,10 @@ require __DIR__ . '/templates/header.php';
 <?php endif; ?>
 
 <div class="lightbox" data-lightbox>
-  <button type="button" class="lightbox__close" data-lightbox-close aria-label="Zavrieť"><?= icon('x') ?></button>
-  <button type="button" class="lightbox__nav lightbox__nav--prev" data-lightbox-prev aria-label="Predchádzajúci"><?= icon('arrow-right', 'icon') ?></button>
+  <button type="button" class="lightbox__close" data-lightbox-close aria-label="<?= h(t('a11y.close')) ?>"><?= icon('x') ?></button>
+  <button type="button" class="lightbox__nav lightbox__nav--prev" data-lightbox-prev aria-label="<?= h(t('a11y.prev')) ?>"><?= icon('arrow-right', 'icon') ?></button>
   <img src="" alt="">
-  <button type="button" class="lightbox__nav lightbox__nav--next" data-lightbox-next aria-label="Ďalší"><?= icon('arrow-right') ?></button>
+  <button type="button" class="lightbox__nav lightbox__nav--next" data-lightbox-next aria-label="<?= h(t('a11y.next')) ?>"><?= icon('arrow-right') ?></button>
 </div>
 
 <?php if ($more): ?>
@@ -210,17 +208,19 @@ require __DIR__ . '/templates/header.php';
       <h2><?= h(t('project.more_title')) ?></h2>
       <a href="/portfolio" class="btn btn--ghost btn--sm"><?= h(t('project.more_all')) ?> <?= icon('arrow-right') ?></a>
     </div>
-    <div class="grid portfolio-grid">
+    <div class="works__grid works__grid--<?= (($p0 = reset($more))['category_slug'] ?? '') === 'foto' ? 'foto' : 'three' ?>">
       <?php foreach ($more as $p): ?>
-      <?php require __DIR__ . '/templates/project-card.php'; ?>
+      <?php require __DIR__ . '/templates/work-card.php'; ?>
       <?php endforeach; ?>
     </div>
   </div>
 </section>
 <?php endif; ?>
 
+<?php require __DIR__ . '/templates/topics.php'; ?>
+
 <?php $ctaTitle = t('project.cta_title'); $ctaText = t('project.cta_subtitle'); $ctaButton = t('project.cta_button'); ?>
 <?php require __DIR__ . '/templates/cta-band.php'; ?>
 
-<?php $extraScripts = ['/assets/js/portfolio.js', '/assets/js/projekt.js']; ?>
+<?php $extraScripts = [asset('/assets/js/portfolio.js'), asset('/assets/js/projekt.js')]; ?>
 <?php require __DIR__ . '/templates/footer.php'; ?>

@@ -57,7 +57,7 @@ require __DIR__ . '/../templates/admin-header.php';
           <input type="hidden" name="action" value="delete">
           <button type="submit" class="btn btn--ghost btn--sm">Zmazať</button>
         </form>
-        <a href="mailto:<?= h($m['email']) ?>" class="btn btn--primary btn--sm">Odpovedať e-mailom</a>
+        <?php if ($m['email'] !== ''): ?><a href="mailto:<?= h($m['email']) ?>" class="btn btn--primary btn--sm">Odpovedať e-mailom</a><?php else: ?><a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $m['phone'])) ?>" class="btn btn--primary btn--sm">Zavolať <?= h($m['phone']) ?></a><?php endif; ?>
       </div>
     </div>
   </details>

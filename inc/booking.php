@@ -79,7 +79,8 @@ function booking_day_label(string $date, string $lang): array
 {
     $ts = strtotime($date);
     $sk = ['', 'Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'];
+    $cs = ['', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
     $en = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     $n = (int)date('N', $ts);
-    return [($lang === 'en' ? $en : $sk)[$n], date('j.n.', $ts)];
+    return [(['cs' => $cs, 'en' => $en][$lang] ?? $sk)[$n], date('j.n.', $ts)];
 }

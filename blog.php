@@ -10,14 +10,11 @@ $posts = get_posts();
 require __DIR__ . '/templates/header.php';
 ?>
 
-<section class="page-hero">
-  <span class="hero-glow page-hero__glow"></span>
-  <div class="container">
-    <p class="eyebrow"><?= h(t('blog.hero.eyebrow')) ?></p>
-    <h1><?= h(t('blog.hero.title')) ?></h1>
-    <p class="lead"><?= h(t('blog.hero.subtitle')) ?></p>
-  </div>
-</section>
+<?php
+$hero = ['eyebrow' => t('blog.hero.eyebrow'), 'title' => h(t('blog.hero.title')), 'lead' => t('blog.hero.subtitle'),
+    'shapes' => ['doc' => 'Blog', 'seo' => 'SEO', 'web' => t('hero.morph.web'), 'photo' => t('hero.morph.photo')]];
+require __DIR__ . '/templates/sub-hero.php';
+?>
 
 <section class="section section--tight">
   <div class="container">
@@ -32,6 +29,8 @@ require __DIR__ . '/templates/header.php';
     <?php endif; ?>
   </div>
 </section>
+
+<?php require __DIR__ . '/templates/topics.php'; ?>
 
 <?php require __DIR__ . '/templates/cta-band.php'; ?>
 <?php require __DIR__ . '/templates/footer.php'; ?>

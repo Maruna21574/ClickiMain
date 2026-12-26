@@ -45,7 +45,7 @@
   --container: 1240px;
   --container-narrow: 860px;
   --gutter: clamp(1.25rem, 2vw, 2.5rem);
-  --section-pad: clamp(4.5rem, 6vw, 8rem);
+  --section-pad: clamp(6rem, 10vw, 10.5rem);
   --radius-sm: 8px;
   --radius-md: 16px;
   --radius-lg: 28px;

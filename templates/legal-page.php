@@ -1,14 +1,11 @@
 <?php
 /** Spoločná šablóna právnych stránok. Očakáva $page (pole z legal_content()) a $legalKey ('privacy' | 'cookies'). */
 ?>
-<section class="page-hero page-hero--center">
-  <span class="hero-glow page-hero__glow"></span>
-  <div class="container">
-    <p class="eyebrow"><?= h($page['eyebrow']) ?></p>
-    <h1><?= h($page['title']) ?></h1>
-    <p class="lead"><?= h($page['intro']) ?></p>
-  </div>
-</section>
+<?php
+$hero = ['eyebrow' => $page['eyebrow'], 'title' => h($page['title']), 'lead' => $page['intro'],
+    'shapes' => $legalKey === 'cookies' ? ['cookie' => 'Cookies', 'shield' => $page['eyebrow']] : ['shield' => $page['eyebrow'], 'logo' => 'Clicki']];
+require __DIR__ . '/sub-hero.php';
+?>
 
 <section class="section section--tight">
   <div class="container container--narrow">

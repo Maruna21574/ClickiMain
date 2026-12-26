@@ -35,6 +35,12 @@ ErrorDocument 404 /404.php
     # jedna adresa pre úvodnú stránku (kvôli SEO bez duplicít)
     RewriteCond %{THE_REQUEST} \s/index\.php[\s?]
     RewriteRule ^index\.php$ / [R=301,L]
+    # zdrojové súbory a dáta nie sú verejné
+    RewriteRule ^(inc|data|tools)/ - [F,L]
+    # jazykové verzie /cs/… a /en/… (jazyk si PHP prečíta z pôvodnej adresy)
+    RewriteRule ^(cs|en)$ /$1/ [R=301,L]
+    RewriteRule ^(cs|en)/$ index.php [L,QSA]
+    RewriteRule ^(cs|en)/(.+)$ $2
     RewriteRule ^robots\.txt$ robots.php [L]
     RewriteRule ^sitemap\.xml$ sitemap.php [L]
     RewriteRule ^konzultacia/?$ rezervacia.php [L,QSA]
@@ -44,6 +50,6 @@ ErrorDocument 404 /404.php
     RewriteRule ^rezervacia\.php$ /konzultacia [R=301,L]
     RewriteCond %{THE_REQUEST} \s/(sluzby|portfolio|ponuka|o-nas|kontakt|blog|clanok|projekt|gdpr|cookies)\.php[\s?]
     RewriteRule ^(.+)\.php$ /$1 [R=301,L]
-    RewriteRule ^(sluzby|portfolio|ponuka|o-nas|kontakt|blog|clanok|projekt|gdpr|cookies)/?$ $1.php [L,QSA]
-    RewriteRule ^(tvorba-webstranok|web-na-mieru|tvorba-eshopov|svadobna-fotografia|seo-optimalizacia|sprava-webu|zrychlenie-webu|redizajn-webu|tvorba-webovych-aplikacii|socialne-siete|graficky-dizajn|portretna-fotografia|rodinna-fotografia)/?$ landing.php?slug= [L,QSA]
+    RewriteRule ^(sluzby|portfolio|ponuka|o-nas|kontakt|zavolajte|blog|clanok|projekt|gdpr|cookies)/?$ $1.php [L,QSA]
+    RewriteRule ^(tvorba-webstranok|web-na-mieru|tvorba-eshopov|svadobna-fotografia|seo-optimalizacia|sprava-webu|zrychlenie-webu|redizajn-webu|tvorba-webovych-aplikacii|socialne-siete|graficky-dizajn|portretna-fotografia|rodinna-fotografia)/?$ landing.php?slug=$1 [L,QSA]
 </IfModule>
