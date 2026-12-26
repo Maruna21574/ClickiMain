@@ -67,10 +67,14 @@ $paragraphs = array_values(array_filter(array_map('trim', preg_split('/\R{2,}/',
 $tags = array_values(array_filter(array_map('trim', explode(',', field($project, 'tags')))));
 $host = $liveUrl ? preg_replace('#^https?://(www\.)?#i', '', rtrim($liveUrl, '/')) : 'clicki.sk';
 
+// mobilná verzia webu (celá stránka) — na telefóne sa dá scrollovať priamo v ukážke
+$phoneShot = '/assets/img/mobile/' . $project['slug'] . '.webp';
+$phoneShot = !$isPhoto && is_file(SITE_ROOT . $phoneShot) ? $phoneShot : '';
+
 require __DIR__ . '/templates/header.php';
 ?>
 
-<section class="pd-hero<?= $isPhoto ? '' : ' pd-hero--web' ?>">
+<section class="pd-hero<?= $phoneShot ? ' pd-hero--phone' : '' ?><?= $isPhoto ? '' : ' pd-hero--web' ?>">
   <canvas class="hero__bg" data-hero-bg aria-hidden="true"></canvas>
   <div class="container">
     <a href="/portfolio" class="back-link"><?= icon('arrow-right', 'icon') ?> <?= h(t('project.back')) ?></a>
@@ -94,6 +98,15 @@ require __DIR__ . '/templates/header.php';
           <?php endforeach; ?>
         </div>
         <?php else: ?>
+        <?php if ($phoneShot): ?>
+        <div class="pd-live">
+          <div class="pd-live__bar"><span class="pd-mock__url"><?= icon('shield') ?><?= h($host) ?></span></div>
+          <div class="pd-live__screen" tabindex="0" role="region" aria-label="<?= h($title) ?>">
+            <img src="<?= h(asset($phoneShot)) ?>" alt="<?= h($title) ?>" width="585" loading="lazy">
+          </div>
+        </div>
+        <p class="pd-live__hint"><?= h(t('project.try_scroll')) ?></p>
+        <?php endif; ?>
         <div class="pd-mock" data-tilt>
           <div class="pd-mock__bar">
             <i></i><i></i><i></i>

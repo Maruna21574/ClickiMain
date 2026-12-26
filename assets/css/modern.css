@@ -804,3 +804,39 @@ form[data-busy] [type="submit"] { opacity: 0.65; cursor: progress; }
   .cases.is-limited .case:nth-child(n+7) { display: none; }
   .cases.is-limited + .cases-more { display: flex; justify-content: center; margin-top: 2rem; }
 }
+
+/* konfigurátor na mobile: menej scrollovania */
+@media (max-width: 700px) {
+  .page-quote .hero--sub .hero-mark { display: none; }
+  .quote__steps { gap: 0.8rem; }
+  .quote-step { padding: 1.2rem 1rem; }
+  .quote-step__title { font-size: var(--fs-lg); margin-bottom: 1rem; }
+  .opt-grid { gap: 0.55rem; }
+  .opt-grid--types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opt-grid--types .opt__body { height: 100%; padding: 0.85rem; }
+  .opt-grid--types .opt__body strong { font-size: var(--fs-sm); line-height: 1.3; }
+  .opt-grid--types .opt__body small, .quote-step .opt__label small, .opt-grid--care .opt__body small { display: none; }
+  .opt-grid--types .opt__icon { width: 32px; height: 32px; margin-bottom: 0.2rem; }
+  .quote-step .opt__body--check, .opt-grid--care .opt__body { padding: 0.75rem 0.9rem; }
+  .opt-grid--care .opt__body strong { font-size: var(--fs-sm); }
+  .quote-step.is-foldable > .quote-step__title { display: flex; flex-wrap: wrap; align-items: center; row-gap: 0.4rem; cursor: pointer; }
+  .quote-step.is-foldable > .quote-step__title::after { content: "+"; margin-left: auto; padding-left: 0.6rem; color: var(--pink); font-size: 1.5rem; line-height: 1; }
+  .quote-step.is-foldable.is-open > .quote-step__title::after { content: "\2212"; }
+  .quote-step.is-foldable:not(.is-open) > .quote-step__title { margin-bottom: 0; }
+  .quote-step.is-foldable:not(.is-open) > :not(legend) { display: none !important; }
+  .quote-step.is-foldable .quote-step__opt { display: none; }
+  .quote-step.is-foldable[data-count]:not([data-count="0"]):not(.is-open) > .quote-step__title::after { content: attr(data-count) " \2713"; font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 700; padding: 0.3rem 0.6rem; border-radius: var(--radius-pill); background: var(--pink); color: #fff; }
+}
+
+/* detail projektu na mobile: web v telefóne, ktorý sa dá scrollovať */
+.pd-live, .pd-live__hint { display: none; }
+@media (max-width: 760px) {
+  .pd-hero--phone .pd-mock { display: none; }
+  .pd-live { display: flex; flex-direction: column; width: min(100%, 340px); height: min(72vh, 620px); height: min(72svh, 620px); margin-inline: auto; overflow: hidden; border: 6px solid #232327; border-radius: 34px; background: #17171a; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); }
+  .pd-live__bar { display: flex; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--border); }
+  .pd-live__bar .pd-mock__url { margin: 0; justify-content: center; }
+  .pd-live__screen { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .pd-live__screen::-webkit-scrollbar { display: none; }
+  .pd-live__screen img { display: block; width: 100%; height: auto; }
+  .pd-live__hint { display: block; margin-top: 0.9rem; text-align: center; font-size: var(--fs-sm); color: var(--text-faint); }
+}

@@ -51,7 +51,39 @@
   itemsEl.addEventListener('scroll', fadeList);
   addEventListener('resize', fadeList);
 
+  // na mobile sú nepovinné kroky zbalené, otvoria sa ťuknutím na nadpis
+  var phone = matchMedia('(max-width: 700px)');
+  var folds = Array.prototype.filter.call(form.querySelectorAll('.quote-step'), function (step) {
+    return step.hasAttribute('data-types') || step.querySelector('[name="care"]');
+  });
+  folds.forEach(function (step) {
+    var title = step.querySelector('legend');
+    step.classList.add('is-foldable');
+    function toggle() {
+      if (phone.matches) title.setAttribute('aria-expanded', step.classList.toggle('is-open'));
+    }
+    function sync() {
+      if (phone.matches) {
+        title.setAttribute('role', 'button');
+        title.setAttribute('tabindex', '0');
+        title.setAttribute('aria-expanded', step.classList.contains('is-open'));
+      } else {
+        ['role', 'tabindex', 'aria-expanded'].forEach(function (a) { title.removeAttribute(a); });
+      }
+    }
+    title.addEventListener('click', toggle);
+    title.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    });
+    phone.addEventListener('change', sync);
+    sync();
+  });
+
   function update() {
+    // počet vybraných možností v zbalenom kroku
+    folds.forEach(function (step) {
+      step.setAttribute('data-count', step.querySelectorAll('input:checked:not([value="' + cfg.careNone + '"])').length);
+    });
     var typeKey = cfg.types[val('type')] ? val('type') : Object.keys(cfg.types)[0];
     var type = cfg.types[typeKey];
 

@@ -171,6 +171,7 @@ return [
     'project.screens' => 'Ukázky obrazovek',
     'project.photos' => 'Fotky z projektu',
     'project.swipe' => 'Potáhněte do strany',
+    'project.try_scroll' => 'Potáhněte prstem a projděte si web',
     'project.mobile_eyebrow' => 'Mobilní verze',
     'project.mobile_title' => 'I v mobilu na jedničku',
     'project.mobile_text' => 'Web je navržený tak, aby vypadal a fungoval stejně dobře na telefonu jako na počítači — rychle, přehledně a s ovládáním na dosah palce.',

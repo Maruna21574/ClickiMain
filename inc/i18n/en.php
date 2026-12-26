@@ -172,6 +172,7 @@ return [
     'project.screens' => 'Screens',
     'project.photos' => 'Photos from the project',
     'project.swipe' => 'Swipe sideways',
+    'project.try_scroll' => 'Swipe to explore the website',
     'project.mobile_eyebrow' => 'Mobile version',
     'project.mobile_title' => 'Just as good on mobile',
     'project.mobile_text' => 'The website is designed to look and work just as well on a phone as on a computer — fast, clear and easy to use with one thumb.',

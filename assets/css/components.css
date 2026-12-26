@@ -324,7 +324,7 @@
 }
 .field textarea { resize: vertical; min-height: 140px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.3rem; }
-@media (max-width: 620px) { .field-row { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { .field-row { grid-template-columns: 1fr; gap: 0; } }
 .field-error { color: var(--pink); font-size: var(--fs-xs); margin-top: 0.4rem; }
 .field-hint { color: var(--text-faint); font-size: var(--fs-xs); margin-top: 0.4rem; line-height: 1.5; }
 

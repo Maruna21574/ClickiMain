@@ -78,7 +78,9 @@
 
     nav.addEventListener('click', function (e) {
       var a = e.target.closest('a');
-      if (!a || e.defaultPrevented) return;
+      // názov sekcie s podmenu na mobile len rozbaľuje; ostatné odkazy menu zavrú,
+      // aj keď klik prevzal iný skript (napr. výber služby na stránke, kde už sme)
+      if (!a || (mobile.matches && a.hasAttribute('data-sub-link'))) return;
       setNav(false);
     });
     document.addEventListener('click', function (e) {
