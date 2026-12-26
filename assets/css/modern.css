@@ -790,3 +790,10 @@ body.nav-open .lang-hint { display: none; }
 
 /* formulár sa práve odosiela */
 form[data-busy] [type="submit"] { opacity: 0.65; cursor: progress; }
+
+/* rozbaľovacie pole vo formulári vyzerá rovnako ako ostatné polia */
+.field .sel__btn { height: var(--field-h, 55px); border-radius: var(--radius-sm); border-color: var(--border-strong); background: var(--bg-alt); font-size: var(--fs-base); transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
+.field .sel__btn:hover { border-color: rgba(244, 49, 130, 0.5); }
+.field .sel__btn:focus-visible, .field .sel.is-open .sel__btn { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(244, 49, 130, 0.18); }
+.field .sel:has(option[value=""]:checked) .sel__btn { color: var(--text-faint); }
+.callback__row .sel:has(option[value=""]:checked) .sel__btn { color: var(--text-faint); }
