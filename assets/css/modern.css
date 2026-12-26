@@ -797,3 +797,10 @@ form[data-busy] [type="submit"] { opacity: 0.65; cursor: progress; }
 .field .sel__btn:focus-visible, .field .sel.is-open .sel__btn { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(244, 49, 130, 0.18); }
 .field .sel:has(option[value=""]:checked) .sel__btn { color: var(--text-faint); }
 .callback__row .sel:has(option[value=""]:checked) .sel__btn { color: var(--text-faint); }
+
+/* portfólio na mobile: prvých šesť webov, zvyšok po ťuknutí na tlačidlo */
+.cases-more { display: none; }
+@media (max-width: 760px) {
+  .cases.is-limited .case:nth-child(n+7) { display: none; }
+  .cases.is-limited + .cases-more { display: flex; justify-content: center; margin-top: 2rem; }
+}

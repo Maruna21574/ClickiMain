@@ -259,6 +259,7 @@ return [
     'quote.care_hint' => 'Who looks after the site once it is live? A monthly service, can be added later.',
     'thanks.word' => 'Thank you',
     'portfolio.view' => 'View project',
+    'portfolio.more' => 'Show more',
     'services.need_title' => 'What do you need to solve?',
     'services.need.web' => 'I want a new website or app',
     'services.need.seo' => 'Customers cannot find me on Google',

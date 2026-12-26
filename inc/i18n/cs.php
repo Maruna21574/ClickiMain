@@ -258,6 +258,7 @@ return [
     'quote.care_hint' => 'Kdo se bude o web starat, až poběží? Měsíční služba, lze doplnit i později.',
     'thanks.word' => 'Děkujeme',
     'portfolio.view' => 'Zobrazit projekt',
+    'portfolio.more' => 'Zobrazit další',
     'services.need_title' => 'Co právě řešíte?',
     'services.need.web' => 'Chci nový web nebo aplikaci',
     'services.need.seo' => 'Zákazníci mě nenajdou na Googlu',

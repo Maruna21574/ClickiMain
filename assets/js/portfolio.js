@@ -35,6 +35,20 @@
     });
   }
 
+  /* ---------- mobil: najprv šesť projektov, ostatné na tlačidlo ---------- */
+  var more = document.querySelector('[data-more]');
+  if (more) {
+    var list = more.previousElementSibling;
+    var expanded = false;
+    try { expanded = sessionStorage.getItem('clicki-work-all') === '1'; } catch (e) {}
+    if (!expanded) list.classList.add('is-limited');
+    more.addEventListener('click', function () {
+      list.classList.remove('is-limited');
+      try { sessionStorage.setItem('clicki-work-all', '1'); } catch (e) {}
+      window.dispatchEvent(new Event('scroll'));
+    });
+  }
+
   /* ---------- lightbox ---------- */
   var lightbox = document.querySelector('[data-lightbox]');
   if (!lightbox) return;

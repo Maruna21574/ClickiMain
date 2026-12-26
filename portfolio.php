@@ -53,6 +53,9 @@ $hiddenCat = fn(string $slug): string => ($activeCategory !== 'all' && $slug !==
             require __DIR__ . '/templates/case-panel.php';
         } ?>
       </div>
+      <?php if ($total > 6): // na mobile sa najprv ukáže prvých šesť (portfolio.js) ?>
+      <button type="button" class="btn btn--primary btn--block cases-more" data-more><?= h(t('portfolio.more')) ?> (<?= $total - 6 ?>)</button>
+      <?php endif; ?>
     </div>
     <?php endforeach; ?>
 
