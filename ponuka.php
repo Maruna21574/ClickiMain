@@ -88,19 +88,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         db()->prepare('INSERT INTO messages (name, email, phone, budget, website, message) VALUES (?, ?, ?, ?, ?, ?)')
             ->execute([$old['name'], $old['email'], $old['phone'], $budget, $website, $message]);
 
-        $selectionNow = quote_selection($sel);
-        $estimateRows = [];
-        foreach ($est['items'] as $it) {
-            $estimateRows[$it['label']] = ($it['from'] ? 'od ' : '') . format_price($it['price']);
-        }
-        $estimateRows['Spolu'] = $range . ($est['monthly'] ? ' + ' . format_price($est['monthly']) . ' / mes.' : '');
-        mail_admin('Nový dopyt z konfigurátora: ' . $old['name'], [
-            'Meno' => $old['name'], 'E-mail' => $old['email'], 'Telefón' => $old['phone'], 'Aktuálny web' => $website, 'Výber' => implode("\n", $selectionNow),
-        ], $old['note'], $old['email'], $old['phone'], $estimateRows);
-        mail_client('quote', $old['email'], ['name' => $old['name'], 'selection' => $selectionNow]);
-
         spam_done('ponuka');
-        redirect('/ponuka?odoslane=1#quote-contact');
+        redirect_then('/ponuka?odoslane=1#quote-contact', function () use ($sel, $est, $range, $old, $website) {
+            $selectionNow = quote_selection($sel);
+            $estimateRows = [];
+            foreach ($est['items'] as $it) {
+                $estimateRows[$it['label']] = ($it['from'] ? 'od ' : '') . format_price($it['price']);
+            }
+            $estimateRows['Spolu'] = $range . ($est['monthly'] ? ' + ' . format_price($est['monthly']) . ' / mes.' : '');
+            mail_admin('Nový dopyt z konfigurátora: ' . $old['name'], [
+                'Meno' => $old['name'], 'E-mail' => $old['email'], 'Telefón' => $old['phone'], 'Aktuálny web' => $website, 'Výber' => implode("\n", $selectionNow),
+            ], $old['note'], $old['email'], $old['phone'], $estimateRows);
+            mail_client('quote', $old['email'], ['name' => $old['name'], 'selection' => $selectionNow]);
+        });
     }
 }
 
@@ -130,7 +130,7 @@ require __DIR__ . '/templates/sub-hero.php';
 
 <section class="section section--tight">
   <div class="container">
-    <form method="post" action="/ponuka#quote-contact" class="quote" id="quote-form" novalidate>
+    <form method="post" action="/ponuka#quote-contact" class="quote" id="quote-form" data-async="reload" novalidate>
       <?= csrf_field() ?>
       <?= spam_fields('ponuka') ?>
 

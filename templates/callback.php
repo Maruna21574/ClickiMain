@@ -4,7 +4,7 @@
  * Voliteľne $ctaTopic — predvybraná téma.
  */
 ?>
-<form class="callback" method="post" action="/zavolajte" id="spat">
+<form class="callback" method="post" action="/zavolajte" id="spat" data-async="reset">
   <?= csrf_field() ?>
   <?= spam_fields('volanie') ?>
   <p class="callback__title"><?= icon('phone') ?> <?= h(t('cb.title')) ?></p>

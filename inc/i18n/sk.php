@@ -211,7 +211,7 @@ return [
     'contact.form.budget_2' => '1 000 – 3 000 €',
     'contact.form.budget_3' => '3 000 – 8 000 €',
     'contact.form.budget_4' => '8 000 € a viac',
-    'contact.form.message' => 'Popíšte váš projekt',
+    'contact.form.message' => 'Popíšte váš projekt (nepovinné)',
     'contact.form.message_placeholder' => 'Čo potrebujete vyriešiť? Nový web, SEO, správu webu, sociálne siete...?',
     'contact.form.submit' => 'Odoslať dopyt',
     'contact.form.sending' => 'Odosielam…',

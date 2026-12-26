@@ -211,7 +211,7 @@ return [
     'contact.form.budget_2' => '€1,000 – €3,000',
     'contact.form.budget_3' => '€3,000 – €8,000',
     'contact.form.budget_4' => '€8,000+',
-    'contact.form.message' => 'Describe your project',
+    'contact.form.message' => 'Describe your project (optional)',
     'contact.form.message_placeholder' => 'What do you need? A new website, SEO, website maintenance, social media...?',
     'contact.form.submit' => 'Send inquiry',
     'contact.form.sending' => 'Sending…',

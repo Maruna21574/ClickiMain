@@ -787,3 +787,6 @@ body.nav-open .lang-hint { display: none; }
   body.at-footer .contact-fab, body.page-quote .contact-fab { display: none; }
 }
 @media (max-width: 760px) { .section.why { padding-top: 6rem; } .section.topics { padding-top: 5.5rem; } }
+
+/* formulár sa práve odosiela */
+form[data-busy] [type="submit"] { opacity: 0.65; cursor: progress; }

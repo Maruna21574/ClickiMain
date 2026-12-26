@@ -176,17 +176,18 @@ if (!$done && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $niceDate = date('j.n.Y', strtotime($date));
         $_SESSION['booking_done'] = ['date' => $niceDate, 'time' => $time, 'phone' => $old['phone']];
 
-        mail_admin('Rezervácia hovoru: ' . $niceDate . ' ' . $time, [
-            'Termín' => $niceDate . ' o ' . $time, 'Meno' => $old['name'], 'Telefón' => $old['phone'], 'E-mail' => $old['email'], 'Téma' => $old['topic'],
-        ], '', $old['email'], $old['phone']);
-        if ($old['email'] !== '') {
-            mail_client('booking', $old['email'], ['name' => $old['name'], 'date' => $niceDate, 'time' => $time, 'phone' => $old['phone']]);
-        }
         // aj do Správ, nech je všetko na jednom mieste
         db()->prepare('INSERT INTO messages (name, email, phone, budget, website, message) VALUES (?, ?, ?, ?, ?, ?)')
             ->execute([$old['name'], $old['email'], $old['phone'], 'Rezervácia hovoru', '', "REZERVÁCIA HOVORU\nTermín: $niceDate o $time\nTéma: " . ($old['topic'] ?: '—')]);
 
-        redirect('/konzultacia?rezervovane=1');
+        redirect_then('/konzultacia?rezervovane=1', function () use ($old, $niceDate, $time) {
+            mail_admin('Rezervácia hovoru: ' . $niceDate . ' ' . $time, [
+                'Termín' => $niceDate . ' o ' . $time, 'Meno' => $old['name'], 'Telefón' => $old['phone'], 'E-mail' => $old['email'], 'Téma' => $old['topic'],
+            ], '', $old['email'], $old['phone']);
+            if ($old['email'] !== '') {
+                mail_client('booking', $old['email'], ['name' => $old['name'], 'date' => $niceDate, 'time' => $time, 'phone' => $old['phone']]);
+            }
+        });
     }
 }
 
@@ -218,7 +219,7 @@ require __DIR__ . '/templates/sub-hero.php';
     <?php if (!$days): ?>
     <p class="book-none"><?= h($L['none']) ?></p>
     <?php else: ?>
-    <form method="post" action="/konzultacia" class="book-form" data-book novalidate>
+    <form method="post" action="/konzultacia" class="book-form" data-book data-async="reload" novalidate>
       <?= csrf_field() ?>
       <?= spam_fields('rezervacia') ?>
 

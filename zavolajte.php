@@ -26,7 +26,7 @@ if ($spam === 'limit') {
 $message = 'Žiadosť o spätné volanie' . ($label !== '' ? "\nZáujem o: $label" : '');
 db()->prepare('INSERT INTO messages (name, email, phone, budget, website, message) VALUES (?, ?, ?, ?, ?, ?)')
     ->execute(['Spätné volanie', '', $phone, '', '', $message]);
-mail_admin('Zavolať späť: ' . $phone, ['Telefón' => $phone, 'Záujem o' => $label], '', '', $phone);
-
 spam_done('volanie');
-redirect('/kontakt?odoslane=1&volanie=1');
+redirect_then('/kontakt?odoslane=1&volanie=1', function () use ($phone, $label) {
+    mail_admin('Zavolať späť: ' . $phone, ['Telefón' => $phone, 'Záujem o' => $label], '', '', $phone);
+});

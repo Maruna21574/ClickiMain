@@ -3,13 +3,25 @@
 chdir(dirname(__DIR__));
 $W = 600; $H = 230; $S = 2;
 $mark = imagecreatefrompng('assets/img/clicki-mark.png');
-$mh = 170; $mw = (int)round($mh * imagesx($mark) / imagesy($mark));
+$mh = 196; $mw = (int)round($mh * imagesx($mark) / imagesy($mark));
 $probe = imagecreatetruecolor($mw, $mh); imagealphablending($probe, false);
 imagecopyresampled($probe, $mark, 0, 0, 0, 0, $mw, $mh, imagesx($mark), imagesy($mark));
+// L a i spája dole tenký oblúk: rovnako ako na webe ho pred rozložením na guličky zhrubíme smerom hore,
+// inak by medzi písmenami ostala medzera
+$step = 6.4;
+$ink = static function (float $x, float $y) use ($probe, $mw, $mh, $step): bool {
+    for ($up = 0; $up <= $step; $up++) {
+        foreach ([0, -1, 1] as $dx) {
+            $px = (int)($x + $dx); $py = (int)($y + $up);
+            if ($px >= 0 && $px < $mw && $py >= 0 && $py < $mh && ((imagecolorat($probe, $px, $py) >> 24) & 127) <= 70) return true;
+        }
+    }
+    return false;
+};
 mt_srand(7);
 $dots = [];
-for ($y = 3; $y < $mh; $y += 7) for ($x = 3; $x < $mw; $x += 7) {
-    if (((imagecolorat($probe, $x, $y) >> 24) & 127) > 70) continue;
+for ($y = fmod($mh - $step / 2, $step); $y < $mh; $y += $step) for ($x = $step / 2; $x < $mw; $x += $step) { // rady od účiaria
+    if (!$ink($x, $y)) continue;
     $hx = ($W - $mw) / 2 + $x; $hy = ($H - $mh) / 2 + $y;
     $a = mt_rand(0, 628) / 100; $r = mt_rand(70, 300);
     $dots[] = [$hx, $hy, $W / 2 + cos($a) * $r * 1.35, $H / 2 + sin($a) * $r * 0.5, mt_rand(0, 100) / 400];

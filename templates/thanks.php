@@ -13,4 +13,3 @@
     <button type="button" class="btn btn--primary" data-thanks-close><?= h(t('a11y.close')) ?></button>
   </div>
 </div>
-<script src="<?= h(asset('/assets/js/thanks.js')) ?>" defer></script>

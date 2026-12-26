@@ -1,17 +1,18 @@
 // Poďakovanie po odoslaní formulára: slovo z guličiek sa poskladá z priestoru a pomaly sa natáča v 3D.
+// Formuláre s data-async sa odošlú na pozadí a poďakovanie sa ukáže hneď, bez načítania stránky.
 (() => {
-  const root = document.querySelector('[data-thanks]');
-  if (!root) return;
+  const show = (root) => {
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const word = root.dataset.word;
-  const LAYERS = 6; // hrúbka písmen: vrstvy guličiek za sebou
+  const small = innerWidth < 700;
+  const LAYERS = small ? 4 : 6; // hrúbka písmen: vrstvy guličiek za sebou (na mobile menej, nech je to plynulé)
   let dots = [], w = 0, h = 0, r = 2, depth = 6, raf = 0, start = 0, mx = 0, my = 0, tx = 0, ty = 0;
 
   const build = () => {
     w = canvas.clientWidth; h = canvas.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
     canvas.width = w * dpr; canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -37,8 +38,8 @@
         // náhodné miesto na veľkej guli, odkiaľ bod priletí
         const a = Math.random() * 6.2832, b = Math.acos(2 * Math.random() - 1), far = Math.max(w, h) * (0.5 + Math.random() * 0.5);
         const from = [Math.sin(b) * Math.cos(a) * far, Math.sin(b) * Math.sin(a) * far, Math.cos(b) * far];
-        const delay = (x / tw) * 700 + Math.random() * 250;
-        for (let l = 0; l < LAYERS; l++) dots.push({ x: x - tw / 2, y: y - th / 2, l, from, delay: delay + l * 40 });
+        const delay = (x / tw) * 350 + Math.random() * 150;
+        for (let l = 0; l < LAYERS; l++) dots.push({ x: x - tw / 2, y: y - th / 2, l, from, delay: delay + l * 25 });
       }
     }
     dots.sort((p, q) => q.l - p.l); // najprv zadné vrstvy
@@ -65,7 +66,7 @@
     let layer = -1, shade = '';
     const flush = () => { if (shade) ctx.fill(); };
     for (const d of dots) {
-      const k = Math.min(1, Math.max(0, (t - d.delay) / 1300));
+      const k = Math.min(1, Math.max(0, (t - d.delay) / 1050));
       const e = 1 - Math.pow(1 - k, 4); // rýchly nálet, mäkké dosadnutie
       const x = d.from[0] + (d.x - d.from[0]) * e;
       const y = d.from[1] + (d.y - d.from[1]) * e;
@@ -90,6 +91,7 @@
     root.classList.remove('is-open');
     document.documentElement.classList.remove('has-thanks');
     setTimeout(() => { root.hidden = true; }, 350);
+    root.dispatchEvent(new Event('thanks:close'));
   };
 
   const open = () => {
@@ -107,12 +109,46 @@
   addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
   addEventListener('resize', () => { if (!root.hidden && canvas.clientWidth !== w) { build(); if (still) draw(0); } });
 
-  // po obnovení stránky sa poďakovanie nemá zopakovať
-  const url = new URL(location.href);
-  url.searchParams.delete('odoslane');
-  url.searchParams.delete('rezervovane');
-  if (!location.pathname.endsWith('/konzultacia')) history.replaceState(null, '', url);
-
   // počkáme na písmo, inak by sa slovo poskladalo z náhradného
   (document.fonts ? document.fonts.load("700 100px 'Space Grotesk'", word) : Promise.resolve()).then(open, open);
+  };
+
+  const initial = document.querySelector('[data-thanks]');
+  if (initial) {
+    show(initial);
+    // po obnovení stránky sa poďakovanie nemá zopakovať
+    const url = new URL(location.href);
+    url.searchParams.delete('odoslane');
+    url.searchParams.delete('rezervovane');
+    if (!location.pathname.endsWith('/konzultacia')) history.replaceState(null, '', url);
+  }
+
+  document.addEventListener('submit', async (e) => {
+    const form = e.target.closest('form[data-async]');
+    if (!form || e.defaultPrevented || !window.fetch) return;
+    e.preventDefault();
+    if (form.dataset.busy) return;
+    form.dataset.busy = '1';
+    const data = new FormData(form);
+    try {
+      const res = await fetch(form.getAttribute('action'), { method: 'POST', body: data, credentials: 'same-origin' });
+      const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      const box = doc.querySelector('[data-thanks]');
+      // server vrátil chyby vo formulári: odošleme ho klasicky, nech sa zobrazia
+      if (!res.ok || !box) throw new Error('form');
+      document.querySelectorAll('[data-thanks]').forEach((old) => old.remove());
+      document.body.append(box);
+      box.addEventListener('thanks:close', () => {
+        if (form.dataset.async === 'reload') { location.assign(location.pathname); return; }
+        form.reset();
+        const done = doc.querySelector('.form-alert--success');
+        form.parentElement.querySelectorAll('.form-alert, .field-error').forEach((el) => el.remove());
+        if (done) form.before(done);
+      }, { once: true });
+      show(box);
+      delete form.dataset.busy;
+    } catch {
+      form.submit();
+    }
+  });
 })();

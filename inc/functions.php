@@ -201,6 +201,26 @@ function redirect(string $url): void
     exit;
 }
 
+/** Presmeruje hneď a pomalú prácu (e-maily) dokončí až potom, aby návštevník nečakal. */
+function redirect_then(string $url, callable $later): void
+{
+    ignore_user_abort(true);
+    header('Location: ' . lang_path($url));
+    session_write_close();
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    } else {
+        header('Content-Length: 0');
+        header('Connection: close');
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
+        flush();
+    }
+    $later();
+    exit;
+}
+
 /* ---------- cenová kalkulačka (ponuka.php) ---------- */
 
 function pricing(): array

@@ -39,9 +39,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($old['email'] === '' || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
         $errors['email'] = true;
     }
-    if ($old['message'] === '' || mb_strlen($old['message']) < 10) {
-        $errors['message'] = true;
-    }
     $website = normalize_url($old['website']);
     if ($website === null) {
         $errors['website'] = true;
@@ -57,14 +54,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = db()->prepare('INSERT INTO messages (name, email, phone, budget, website, message) VALUES (?, ?, ?, ?, ?, ?)');
         $stmt->execute([$old['name'], $old['email'], $old['phone'], $old['budget'], $website, $text]);
 
-        mail_admin('Nový dopyt z webu: ' . $old['name'], [
-            'Meno' => $old['name'], 'E-mail' => $old['email'], 'Telefón' => $old['phone'], 'Záujem o' => $interest, 'Rozpočet' => $old['budget'], 'Aktuálny web' => $website,
-        ], $old['message'], $old['email'], $old['phone']);
-        $budgets = array_map(fn($i) => t('contact.form.budget_' . $i), [1, 2, 3, 4]);
-        mail_client('contact', $old['email'], ['name' => $old['name'], 'topics' => array_map(fn($key) => $topics[$key]['label'], $picked), 'budget' => in_array($old['budget'], $budgets, true) ? $old['budget'] : '']);
-
         spam_done('kontakt');
-        redirect('/kontakt?odoslane=1');
+        redirect_then('/kontakt?odoslane=1', function () use ($old, $interest, $website, $topics, $picked) {
+            mail_admin('Nový dopyt z webu: ' . $old['name'], [
+                'Meno' => $old['name'], 'E-mail' => $old['email'], 'Telefón' => $old['phone'], 'Záujem o' => $interest, 'Rozpočet' => $old['budget'], 'Aktuálny web' => $website,
+            ], $old['message'], $old['email'], $old['phone']);
+            $budgets = array_map(fn($i) => t('contact.form.budget_' . $i), [1, 2, 3, 4]);
+            mail_client('contact', $old['email'], ['name' => $old['name'], 'topics' => array_map(fn($key) => $topics[$key]['label'], $picked), 'budget' => in_array($old['budget'], $budgets, true) ? $old['budget'] : '']);
+        });
     }
 }
 
@@ -90,7 +87,7 @@ require __DIR__ . '/templates/sub-hero.php';
           <div class="form-alert form-alert--error"><?= h(t('contact.form.validation')) ?></div>
         <?php endif; ?>
 
-        <form method="post" action="/kontakt" novalidate>
+        <form method="post" action="/kontakt" data-async="reset" novalidate>
           <?= csrf_field() ?>
           <?= spam_fields('kontakt') ?>
           <fieldset class="topic-pick">
@@ -138,9 +135,8 @@ require __DIR__ . '/templates/sub-hero.php';
             <?php if (!empty($errors['website'])): ?><p class="field-error"><?= h(t('contact.form.website_invalid')) ?></p><?php else: ?><p class="field-hint"><?= h(t('contact.form.website_hint')) ?></p><?php endif; ?>
           </div>
           <div class="field">
-            <label for="message"><?= h(t('contact.form.message')) ?> *</label>
-            <textarea id="message" name="message" placeholder="<?= h(t('contact.form.message_placeholder')) ?>" required><?= h($old['message']) ?></textarea>
-            <?php if (!empty($errors['message'])): ?><p class="field-error"><?= h(t('contact.form.validation')) ?></p><?php endif; ?>
+            <label for="message"><?= h(t('contact.form.message')) ?></label>
+            <textarea id="message" name="message" placeholder="<?= h(t('contact.form.message_placeholder')) ?>"><?= h($old['message']) ?></textarea>
           </div>
           <?php $consentChecked = !empty($_POST['consent']); $consentError = !empty($errors['consent']); require __DIR__ . '/templates/consent-field.php'; ?>
           <button type="submit" class="btn btn--primary btn--block"><?= h(t('contact.form.submit')) ?> <?= icon('arrow-right') ?></button>
